@@ -52,8 +52,12 @@ production dependency audit.
 [Release preparation](../.forgejo/workflows/release.yml) is a manual workflow
 that builds a signed offline installer from a reviewed tag and uploads a draft.
 It never publishes automatically. It requires a dedicated Windows x64 Forgejo
-runner registered with the label `windows:host`, Node.js 24, PowerShell 7,
+release runner registered with the label `windows-release:host`, Node.js 24, PowerShell 7,
 Rust/MSVC, C++ Build Tools, Edge, WebView2, and enough disk space for a clean build.
+
+Use a separate verification runner labeled `windows:host`. The signing runner
+must not also carry the `windows` label, so pull-request verification cannot
+schedule on that host.
 
 Enable Actions in the repository and register a runner following the
 [Forgejo runner documentation](https://forgejo.org/docs/v15.0/admin/actions/).

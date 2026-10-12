@@ -277,3 +277,63 @@ test("explicit publication verifies anonymous release and manifest access", asyn
     f.cleanup();
   }
 });
+
+test("resuming a draft checks every existing asset and rejects remote tampering", async () => {
+  const f = fixture();
+  try {
+    for (const tampered of [false, true]) {
+      let uploads = 0,
+        downloads = 0;
+      const request = async (url, options = {}) => {
+        const value = String(url);
+        const suffix = value.split("/api/v1/repos/coldweather/zeropad")[1];
+        const json = (d) => new Response(JSON.stringify(d));
+        if (suffix === "") return json({ private: false });
+        if (suffix?.startsWith("/tags/"))
+          return json({ commit: { sha: f.plan.sourceCommit } });
+        if (suffix?.startsWith("/releases?")) return json([]);
+        if (suffix?.startsWith("/releases/tags/"))
+          return json({ id: 7, draft: true });
+        if (suffix === "/releases/7/assets")
+          return json(
+            f.plan.files.map((file) => ({
+              name: file.name,
+              browser_download_url:
+                repository +
+                "/releases/download/" +
+                f.plan.tag +
+                "/" +
+                file.name,
+            })),
+          );
+        if (options.method === "POST") {
+          uploads++;
+          throw new Error("No upload expected");
+        }
+        if (value.startsWith(repository + "/releases/download/")) {
+          downloads++;
+          const name = new URL(value).pathname.split("/").pop();
+          return new Response(
+            tampered && name === f.plan.installer
+              ? Buffer.from("remote tampering")
+              : readFileSync(path.join(f.folder, name)),
+          );
+        }
+        throw new Error("Unexpected request");
+      };
+      const task = publishRelease({
+        folder: f.folder,
+        token: "fixture",
+        request,
+      });
+      if (tampered) await assert.rejects(task, /Draft asset differs/);
+      else {
+        assert.equal((await task).draft, true);
+        assert.equal(downloads, f.plan.files.length);
+      }
+      assert.equal(uploads, 0);
+    }
+  } finally {
+    f.cleanup();
+  }
+});

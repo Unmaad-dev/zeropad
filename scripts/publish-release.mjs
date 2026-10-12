@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { verifyAsset } from "./lib/download-asset.mjs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
@@ -9,6 +10,7 @@ export async function publishRelease({
   publish = false,
   confirmed = false,
   request = fetch,
+  onProgress = () => {},
 }) {
   const plan = JSON.parse(
     fs.readFileSync(path.join(folder, "release-plan.json"), "utf8"),
@@ -83,13 +85,14 @@ export async function publishRelease({
     const existing = assets.find((a) => a.name === file.name);
     if (existing) {
       const assetUrl = new URL(existing.browser_download_url);
-      if (assetUrl.origin !== repo.origin)
-        throw new Error("Untrusted draft asset URL.");
-      const result = await request(assetUrl, { headers, redirect: "error" });
       if (
-        !result.ok ||
-        sha256(Buffer.from(await result.arrayBuffer())) !== file.sha256
+        assetUrl.origin !== repo.origin ||
+        assetUrl.username ||
+        assetUrl.password
       )
+        throw new Error("Untrusted draft asset URL.");
+      onProgress("Verifying draft attachment: " + file.name);
+      if (!(await verifyAsset(assetUrl, headers, file.sha256, request)))
         throw new Error("Draft asset differs: " + file.name);
       continue;
     }
@@ -158,6 +161,7 @@ if (
     token: process.env.ZEROPAD_FORGE_TOKEN,
     publish: values.publish,
     confirmed: values["confirm-tested"],
+    onProgress: console.log,
   });
   console.log(
     (result.draft ? "Draft uploaded: " : "Release published: ") + result.url,

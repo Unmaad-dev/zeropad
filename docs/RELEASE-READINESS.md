@@ -33,7 +33,7 @@ and be built from the exact clean commit attached to its release.
 - Offline packaging includes WebView2, the official driver wizard, dependency
   notices, checksums, and build metadata.
 - Current automated checks pass: frontend build, 10 frontend tests, 4 browser
-  workflows, 8 release-tool tests, Rust formatting / clippy, and 41 Rust tests.
+  workflows, 9 release-tool tests, Rust formatting / clippy, and 41 Rust tests.
 - Production npm audit reports zero advisories in this review.
 
 These checks establish specific behaviors. They do not establish complete

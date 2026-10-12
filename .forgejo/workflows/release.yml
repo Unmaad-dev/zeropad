@@ -8,7 +8,7 @@ on:
         type: string
 jobs:
   release:
-    runs-on: windows
+    runs-on: windows-release
     timeout-minutes: 90
     defaults:
       run:
@@ -36,6 +36,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run release:prepare -- --tag "$env:RELEASE_TAG" --notes "docs/releases/$env:RELEASE_TAG.md"
+      - run: npm run test:native
       - name: Upload draft for testing
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}

@@ -300,12 +300,44 @@ try {
       );
     }
   }
+  await page
+    .getByRole("button", { name: "About ZeroPad", exact: true })
+    .click();
+  const updateButton = page.getByRole("button", { name: "Check for updates" });
+  await updateButton.click();
+  await expect(updateButton).toBeEnabled({ timeout: 30000 });
+  const updateState = await page.evaluate(() =>
+    window.__TAURI_INTERNALS__.invoke("get_update_state"),
+  );
+  expect(updateState.downloaded).toBe(false);
+  if (updateState.info) {
+    await expect(
+      page.getByText("ZeroPad " + updateState.info.version + " is available."),
+    ).toBeVisible();
+  } else {
+    await expect(
+      page.getByText("You have the latest published version on this channel."),
+    ).toBeVisible();
+  }
+  const unverifiedInstall = await page.evaluate(async () => {
+    try {
+      await window.__TAURI_INTERNALS__.invoke("install_update");
+      return null;
+    } catch (error) {
+      return String(error);
+    }
+  });
+  expect(unverifiedInstall).toMatch(
+    /Check for an update first|Download and verify the update first/,
+  );
   expect(errors).toEqual([]);
   console.log(
     JSON.stringify(
       {
         nativeStartup: "passed",
         ipc: "passed",
+        nativeUpdateCheck: "passed",
+        unverifiedInstall: "rejected",
         missingDeviceOutput: "rejected",
         controllerCount: before.devices.length,
         liveInput: before.devices

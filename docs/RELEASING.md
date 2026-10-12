@@ -17,7 +17,7 @@ Stable builds accept only published `vX.Y.Z` releases. Drafts and other channels
 are ignored. Release selection uses version ordering, not upload timestamps.
 
 Windows installers use a numeric application version. **Increase that version
-for every release**, including alpha rebuilds: 0.2.2 alpha 1 → 0.2.2 alpha 1.
+for every release**, including alpha rebuilds: 0.2.2 alpha 1 → 0.2.3 alpha 1.
 Changing only `alpha.N` cannot update an installed app with the same numeric
 version. Update package.json, package-lock.json, src-tauri/tauri.conf.json,
 src-tauri/Cargo.toml, and Cargo.lock together.
@@ -126,10 +126,13 @@ attachments. Release publication is separate from committing or pushing code.
 ## What has been verified
 
 Source checks, updater UI consent/error recovery, preview isolation, release
-provenance/checksum validation, draft staging with mocked API responses,
+provenance/checksum validation, draft staging/resume guards with mocked API responses,
 channel selection, trusted URL validation, and signed fixture integrity are
 automated. Live anonymous Forgejo API access and the new HTTPS hostname were
-checked on 2026-10-12.
+checked on 2026-10-12. The real 0.2.2 installer signature and version were verified,
+its full hosted download matched the checksum, and live draft restaging verified
+all seven attachments. Native Windows startup and the anonymous update check passed.
+The 0.2.2 release remains a draft.
 
 A remote Windows runner and a complete two-version Windows update exercise are
 still required before claiming distribution validation.

@@ -14,12 +14,16 @@ Passed locally on Windows:
 - TypeScript / Vite production build.
 - 10 frontend tests across 4 files.
 - 4 Edge browser workflows, including disabled update actions in previews.
-- 8 release-tool tests with mocked API responses.
+- 9 release-tool tests with mocked API responses.
 - Rust formatting, clippy with warnings denied, and 41 Rust tests.
 - A real signed fixture verifies with the embedded update key; changes to either
   payload bytes or the signed version fail verification.
 - Production npm dependency audit: 0 advisories.
 - Documentation formatting, local links, and workflow YAML parsing.
+- Native 0.2.2 startup, IPC, anonymous release check, and rejection of installation
+  without a verified download. Live DualSense USB input reported charging.
+- The actual 213.99 MiB offline installer signature and signed version verified
+  against the app’s embedded key. Tagged source: 7b6333805058d5ea9528bef013633f7baa4d05cd.
 
 The native package's debug symbols were disabled for the Rust checks because
 local build space was limited; all workspace targets and tests were still checked.
@@ -31,7 +35,19 @@ its HTTP client lacked TLS-provider initialization. That installer was not
 distributed. A regression test now constructs the client before any network
 request and the 0.2.2 candidate includes the fix.
 
-The screenshots use an isolated browser preview. No new physical controller
+The signed 0.2.2 installer and six companion files were uploaded as a Forgejo
+draft. A full 224,380,664-byte download matched SHA-256
+`4744bb1945c2a9ec3eed83fe8350fcbae8b3271fefaedd2016461d2a894f09e2`.
+Restaging then verified every existing attachment without replacing files.
+Anonymous draft discovery and attachment access returned 404, as expected.
+The draft has not been published.
+
+Node's downloader interrupted two large-file verification attempts. Windows
+draft verification now uses curl with retries and streamed checksums; the
+complete live restaging check passed. Credentials travel through stdin and
+are kept out of process arguments and logs.
+
+The screenshots use an isolated browser preview. No new physical feedback/output
 test, clean-PC installation, or two-version installed update test is established
 by these automated results. Remote Windows workflow execution remains pending.
 
