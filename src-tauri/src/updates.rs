@@ -82,6 +82,16 @@ fn trusted_url(repository: &str, value: &str) -> Result<reqwest::Url, String> {
     }
     Ok(url)
 }
+fn release_client(version: &str) -> Result<reqwest::Client, String> {
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    }
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(20))
+        .user_agent(format!("ZeroPad/{version}"))
+        .build()
+        .map_err(|e| e.to_string())
+}
 #[tauri::command]
 pub async fn get_update_state(state: State<'_, Updates>) -> Result<UpdateStatus, String> {
     let guard = state.pending.lock().await;
@@ -114,11 +124,7 @@ pub async fn check_update(
         repository.origin().ascii_serialization(),
         repository.path()
     );
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(20))
-        .user_agent(format!("ZeroPad/{}", app.package_info().version))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = release_client(&app.package_info().version.to_string())?;
     let mut releases = Vec::new();
     for page in 1..=20 {
         let response = client
@@ -284,6 +290,10 @@ mod tests {
         let altered_version = signature_text.replace("\tversion:0.2.1\n", "\tversion:0.2.2\n");
         let signature = Signature::decode(&altered_version).unwrap();
         assert!(public_key.verify(bytes, &signature, true).is_err());
+    }
+    #[test]
+    fn first_release_check_initializes_its_tls_provider() {
+        assert!(release_client("test").is_ok());
     }
     fn release(tag: &str, prerelease: bool, draft: bool) -> Release {
         Release {

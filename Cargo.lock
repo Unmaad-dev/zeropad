@@ -5254,12 +5254,13 @@ checksum = "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879"
 
 [[package]]
 name = "zeropad"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "hidapi",
  "minisign-verify",
  "reqwest",
+ "rustls",
  "semver",
  "serde",
  "serde_json",

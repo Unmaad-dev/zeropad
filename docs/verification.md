@@ -5,7 +5,7 @@ reports provide different levels of evidence. They are recorded separately here.
 
 ## Updater and release review — 2026-10-12
 
-App version: **0.2.1 alpha**. Added the Forgejo release adapter, explicit native
+App version: **0.2.2 alpha**. Added the Forgejo release adapter, explicit native
 check/download/install commands, version-bound update signatures, and draft
 release tooling. The actual hosting platform is Forgejo.
 
@@ -15,7 +15,7 @@ Passed locally on Windows:
 - 10 frontend tests across 4 files.
 - 4 Edge browser workflows, including disabled update actions in previews.
 - 8 release-tool tests with mocked API responses.
-- Rust formatting, clippy with warnings denied, and 40 Rust tests.
+- Rust formatting, clippy with warnings denied, and 41 Rust tests.
 - A real signed fixture verifies with the embedded update key; changes to either
   payload bytes or the signed version fail verification.
 - Production npm dependency audit: 0 advisories.
@@ -25,6 +25,11 @@ The native package's debug symbols were disabled for the Rust checks because
 local build space was limited; all workspace targets and tests were still checked.
 The public Forgejo repository/API responds without authentication. The new
 HTTPS hostname has a valid certificate, and HTTP redirects to HTTPS.
+
+The preliminary 0.2.1 installer exited on its first native release check because
+its HTTP client lacked TLS-provider initialization. That installer was not
+distributed. A regression test now constructs the client before any network
+request and the 0.2.2 candidate includes the fix.
 
 The screenshots use an isolated browser preview. No new physical controller
 test, clean-PC installation, or two-version installed update test is established

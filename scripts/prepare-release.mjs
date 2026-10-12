@@ -8,7 +8,7 @@ const { values } = parseArgs({
 });
 if (!values.tag || !values.notes)
   throw new Error(
-    "Usage: npm run release:prepare -- --tag v0.2.1-alpha.1 --notes docs/releases/v0.2.1-alpha.1.md",
+    "Usage: npm run release:prepare -- --tag v0.2.2-alpha.1 --notes docs/releases/v0.2.2-alpha.1.md",
   );
 const read = (p) => fs.readFileSync(p, "utf8");
 const pkg = JSON.parse(read("package.json")),

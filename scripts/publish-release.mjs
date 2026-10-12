@@ -151,7 +151,7 @@ if (
   });
   if (!values.folder)
     throw new Error(
-      "Usage: npm run release:stage -- --folder releases/v0.2.1-alpha.1",
+      "Usage: npm run release:stage -- --folder releases/v0.2.2-alpha.1",
     );
   const result = await publishRelease({
     folder: path.resolve(values.folder),

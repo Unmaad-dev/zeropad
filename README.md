@@ -33,7 +33,7 @@ ZeroPad turns supported PlayStation controllers into a virtual Xbox 360 controll
 for Windows games that expect XInput. Monitor your inputs, tune your layout, adjust
 the lightbar, and control conventional vibration from one desktop workspace.
 
-**Current version: 0.2.1 alpha · Windows 10/11 x64 · MIT licensed.**
+**Current version: 0.2.2 alpha · Windows 10/11 x64 · MIT licensed.**
 The app works on tested DualSense paths, but wider hardware coverage and
 fresh-PC installation still need validation. See the
 [release assessment](docs/RELEASE-READINESS.md) and [verification record](docs/verification.md).

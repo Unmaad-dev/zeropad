@@ -17,7 +17,7 @@ Stable builds accept only published `vX.Y.Z` releases. Drafts and other channels
 are ignored. Release selection uses version ordering, not upload timestamps.
 
 Windows installers use a numeric application version. **Increase that version
-for every release**, including alpha rebuilds: 0.2.1 alpha 1 → 0.2.2 alpha 1.
+for every release**, including alpha rebuilds: 0.2.2 alpha 1 → 0.2.2 alpha 1.
 Changing only `alpha.N` cannot update an installed app with the same numeric
 version. Update package.json, package-lock.json, src-tauri/tauri.conf.json,
 src-tauri/Cargo.toml, and Cargo.lock together.
@@ -54,6 +54,18 @@ release workflow, configure those same secrets plus `ZEROPAD_FORGE_TOKEN`
 with a repository-restricted release upload token (`write:repository`).
 Keep the runner and release tags restricted to maintainers.
 
+A local upload token named **ZeroPad local release uploads 2026-10-12** was
+provisioned with only `write:repository` access to `coldweather/zeropad`.
+Its value is protected for this Windows account at
+`%USERPROFILE%/.zeropad/forge-release-token.xml`. Load it without printing it:
+
+```powershell
+. ./scripts/use-local-release.ps1
+```
+
+This credential is not bundled in the app. Manage or revoke it in Forgejo's
+account token settings. The Windows-protected XML is local to this account.
+
 ## Prepare a release
 
 Write reviewed notes in `docs/releases/<tag>.md`, commit the intended source,
@@ -63,10 +75,10 @@ and run the README checks plus `npm run test:release`. Use the
 After committing and verifying a clean tree:
 
 ```powershell
-git tag -a v0.2.1-alpha.1 -m "ZeroPad 0.2.1 alpha 1"
-git push origin v0.2.1-alpha.1
+git tag -a v0.2.2-alpha.1 -m "ZeroPad 0.2.2 alpha 1"
+git push origin v0.2.2-alpha.1
 . ./scripts/use-local-signing.ps1
-npm run release:prepare -- --tag v0.2.1-alpha.1 --notes docs/releases/v0.2.1-alpha.1.md
+npm run release:prepare -- --tag v0.2.2-alpha.1 --notes docs/releases/v0.2.2-alpha.1.md
 ```
 
 Preparation checks version agreement, the tag's source commit, clean source,
@@ -84,7 +96,7 @@ Set `ZEROPAD_FORGE_TOKEN` in your shell from a secure secret store. Never put it
 in a command-line URL or commit it.
 
 ```powershell
-npm run release:stage -- --folder releases/v0.2.1-alpha.1
+npm run release:stage -- --folder releases/v0.2.2-alpha.1
 ```
 
 This verifies local checksums and provenance against the pushed tag, rejects
@@ -101,7 +113,7 @@ signature rejection, active output shutdown, and setup failure.
 After recording those results and reviewing the draft:
 
 ```powershell
-npm run release:publish -- --folder releases/v0.2.1-alpha.1 --confirm-tested
+npm run release:publish -- --folder releases/v0.2.2-alpha.1 --confirm-tested
 ```
 
 This explicit command publishes the completed draft and checks anonymous release

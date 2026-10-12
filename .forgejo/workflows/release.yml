@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Reviewed tag, for example v0.2.1-alpha.1
+        description: Reviewed tag, for example v0.2.2-alpha.1
         required: true
         type: string
 jobs:

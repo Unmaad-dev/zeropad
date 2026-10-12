@@ -1,6 +1,6 @@
 [package]
 name = "zeropad"
-version = "0.2.1"
+version = "0.2.2"
 description = "Free, open-source controller tools by Checkpoint Zero"
 authors = ["Checkpoint Zero"]
 edition = "2024"
@@ -25,6 +25,7 @@ zeropad-core = { path = "../crates/zeropad-core" }
 tauri-plugin-updater = "2"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
 semver = "1"
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 [target.'cfg(windows)'.dependencies]
 vigem-client = { version = "0.1.4", features = ["unstable_xtarget_notification"] }

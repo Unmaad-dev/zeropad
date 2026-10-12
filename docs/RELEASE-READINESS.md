@@ -1,7 +1,7 @@
 # Release readiness
 
 Assessment date: **2026-10-12**. Reviewed source: the latest controller UI and
-documentation plus the signed updater/release tooling. App version: **0.2.1 alpha**.
+documentation plus the signed updater/release tooling. App version: **0.2.2 alpha**.
 
 ## Recommendation
 
@@ -33,7 +33,7 @@ and be built from the exact clean commit attached to its release.
 - Offline packaging includes WebView2, the official driver wizard, dependency
   notices, checksums, and build metadata.
 - Current automated checks pass: frontend build, 10 frontend tests, 4 browser
-  workflows, 8 release-tool tests, Rust formatting / clippy, and 40 Rust tests.
+  workflows, 8 release-tool tests, Rust formatting / clippy, and 41 Rust tests.
 - Production npm audit reports zero advisories in this review.
 
 These checks establish specific behaviors. They do not establish complete
