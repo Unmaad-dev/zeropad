@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "licenseFile": "../LICENSE",
+    "homepage": "https://checkpointzero.net",
+    "copyright": "Copyright © 2026 Checkpoint Zero",
+    "resources": {
+      "vendor/ViGEmBus_1.22.0_x64_x86_arm64.exe": "dependencies/ViGEmBus_1.22.0_x64_x86_arm64.exe",
+      "vendor/ViGEmBus-LICENSE.txt": "licenses/ViGEmBus-LICENSE.txt",
+      "vendor/DEPENDENCY-LICENSES.txt": "licenses/DEPENDENCY-LICENSES.txt",
+      "../LICENSE": "licenses/ZeroPad-LICENSE.txt",
+      "../THIRD_PARTY.md": "licenses/THIRD_PARTY.md",
+      "../docs/TESTING.md": "TESTING.md"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "offlineInstaller"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "windows/hooks.nsh",
+        "startMenuFolder": "ZeroPad",
+        "compression": "lzma"
+      }
+    }
+  }
+}

@@ -1,0 +1,120 @@
+# Architecture
+
+ZeroPad keeps controller protocols, input transformations, feedback, and virtual
+output independent. Windows is the current shipping target.
+
+## Input path
+
+```text
+Physical controller
+  → HID discovery / transport
+  → InputAdapter
+  → InputState (canonical button positions and axes)
+  → Profile (pure transformation)
+  → OutputBackend
+  → Virtual Xbox controller
+  → Windows game
+```
+
+React reads snapshots at roughly 30 Hz for the interface. Native input feeds
+virtual output directly; React and the 3D render loop do not forward controller
+reports to games. UI report rates are observed packet counts, not measured latency.
+
+## Core: crates/zeropad-core
+
+The core has no Tauri or Windows driver dependency. It owns device families,
+descriptors, canonical inputs, profile validation / transformation, the adapter
+registry, feedback settings, packet encoders, and the output interface.
+
+Input adapters register known VID/PID pairs and parse each device protocol.
+Unknown controllers are not guessed from product names. Current PlayStation
+adapters cover standard DualSense / Edge and official DS4 v1 / v2 controls.
+
+Feedback codecs encode Sony USB and Bluetooth packets independently of the UI.
+Transport-specific headers, sequencing, CRCs, motor scaling, and RGB fields are
+covered by synthetic tests.
+
+## Native runtime: src-tauri
+
+The runtime owns native device handles, input processing, profile storage, output
+lifecycle, and effect arbitration.
+
+HID enumeration runs in a separate background worker, ordinarily rescanning every
+two seconds. The input / feedback worker merges discovery results and opens
+supported devices. Slow scans therefore do not run in the normal report-processing
+loop, although device opening and feature-report setup still require native calls.
+
+The runtime drains reports in bounded work, decodes them, applies the active
+profile, and sends mapped state to the selected virtual target. Its input timeout
+is 500 ms. Virtual devices created by ZeroPad are excluded from physical discovery.
+
+The current output backend is isolated in `output.rs`: ViGEmBus via vigem-client.
+A replacement must satisfy the same lifecycle and feedback contracts and be tested
+physically; replacing it need not rewrite controller adapters.
+
+## Feedback path
+
+```text
+XInput vibration notification → Effect arbitration → Motor scaling → Device feedback encoder → HID write
+UI light / motor settings ──────↗
+Bounded manual rumble test ─────↗
+```
+
+Game vibration is collected from the virtual Xbox target's notifications.
+Connection-local settings combine rumble enable/strength, RGB, and brightness.
+A manual test is bounded to 600 ms. Disabling rumble mutes game and test requests;
+input loss cancels pending effects.
+
+No automatic light or motor change is requested at startup. User actions or game
+feedback activate physical writes. Neutral motor packets leave the lightbar
+untouched. Failed writes surface an error, attempt neutral cleanup, and require
+explicit reapplication. Forced process termination cannot run cleanup.
+
+Current packets provide conventional rumble and lightbar control. They do not
+configure adaptive triggers, controller audio, microphone settings, or advanced
+DualSense haptics.
+
+## Profiles and contracts
+
+Profiles live in a versioned document. Saves validate first, write and sync a
+temporary sibling file, then atomically replace the stored document. In-memory
+changes follow successful persistence. Invalid / future-version files are preserved.
+A corrupt profile document currently prevents startup; a recovery screen is planned.
+
+Rust structs generate committed TypeScript contracts through ts-rs during Rust
+tests. CI checks for drift in `src/lib/generated/`.
+
+The active layout is global and session-local. Persistent saved layouts do not
+currently store feedback preferences or automatically attach to games / devices.
+
+## Interface: src
+
+Pages cover controllers, profiles, diagnostics, and About. shadcn primitives use
+Base UI. `bridge.ts` is the hardware command boundary.
+
+The Three.js controller view is lazy-loaded, uses original procedural geometry
+derived from SVG outlines, and has a flat drawing fallback when WebGL is unavailable.
+Interface sounds are synthesized locally and can be muted. Browser samples are
+opt-in; browser profiles are isolated and hardware commands are disabled.
+
+## Output lifecycle
+
+Only one virtual target can be active. Starting requires a recognized physical
+device with recent decoded input, a valid profile, and an available driver.
+
+Read failure, input timeout, device loss, and normal shutdown stop output and
+release held controls. Reconnection and startup never automatically enable it.
+Normal exit joins the worker and unplugs the virtual target.
+
+Force termination cannot guarantee cleanup. Stale targets and active vibration
+need physical recovery testing before a stable release.
+
+## Extending compatibility
+
+Add new known devices through protocol adapters and, where needed, separate input
+providers. HID discovery alone does not provide generic DirectInput, Nintendo, or
+XInput-only compatibility. Unsupported devices must stay explicitly unsupported.
+
+Edge currently exposes standard controls. Multiple output targets, per-device
+layouts, calibrated motion/touch input, and maintained output drivers are separate
+future work. See the [roadmap](roadmap.md).

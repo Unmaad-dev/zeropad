@@ -1,0 +1,12 @@
+node_modules
+dist
+target
+src-tauri/gen
+src/lib/generated
+Cargo.lock
+package-lock.json
+docs/screenshots
+test-results
+playwright-report
+src-tauri/vendor
+releases

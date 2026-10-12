@@ -1,0 +1,181 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans/700.css";
+@import "@fontsource/ibm-plex-sans-condensed/500.css";
+@import "@fontsource/ibm-plex-sans-condensed/600.css";
+@import "@fontsource/ibm-plex-sans-condensed/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ZeroPad wears the Checkpoint Zero look: the site's zinc/blue themes, IBM Plex for
+   text, and Plex Sans Condensed for the game-HUD labels and titles. */
+@theme inline {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-hud);
+  --font-hud:
+    "IBM Plex Sans Condensed", "IBM Plex Sans", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-chrome: var(--chrome);
+  --color-well: var(--well);
+  --color-stage: var(--stage);
+  --color-paper: var(--paper);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* The website's .light tokens, plus ZeroPad's own surfaces: the window chrome, sunken
+   wells behind gauges and thumbnails, and the controller stage with its drawing paper. */
+:root {
+  color-scheme: light;
+  --radius: 0.375rem;
+  --background: oklch(0.975 0.002 240);
+  --foreground: oklch(0.13 0.006 240);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.13 0.006 240);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.13 0.006 240);
+  --primary: oklch(0.58 0.22 225);
+  --primary-foreground: oklch(0.985 0.002 240);
+  --secondary: oklch(0.94 0.003 240);
+  --secondary-foreground: oklch(0.13 0.006 240);
+  --muted: oklch(0.94 0.003 240);
+  --muted-foreground: oklch(0.46 0.008 240);
+  --accent: oklch(0.92 0.004 240);
+  --accent-foreground: oklch(0.13 0.006 240);
+  --destructive: oklch(0.577 0.245 27.3);
+  --success: oklch(0.6 0.15 160);
+  --warning: oklch(0.66 0.16 70);
+  --border: oklch(0.88 0.005 240);
+  --input: oklch(0.88 0.005 240);
+  --ring: oklch(0.58 0.22 225);
+  --chart-1: oklch(0.58 0.22 225);
+  --chart-2: oklch(0.6 0.18 160);
+  --chart-3: oklch(0.58 0.2 55);
+  --chart-4: oklch(0.55 0.22 310);
+  --chart-5: oklch(0.52 0.22 22);
+  --sidebar: oklch(0.99 0.001 240);
+  --sidebar-foreground: oklch(0.13 0.006 240);
+  --sidebar-primary: oklch(0.58 0.22 225);
+  --sidebar-primary-foreground: oklch(0.985 0.002 240);
+  --sidebar-accent: oklch(0.92 0.004 240);
+  --sidebar-accent-foreground: oklch(0.13 0.006 240);
+  --sidebar-border: oklch(0.88 0.005 240);
+  --sidebar-ring: oklch(0.58 0.22 225);
+  --chrome: oklch(0.955 0.003 240);
+  --well: oklch(0.915 0.004 240);
+  --stage: oklch(0.955 0.004 240);
+  --paper: oklch(0.968 0.012 85);
+}
+
+/* The website's .dark tokens */
+.dark {
+  color-scheme: dark;
+  --chrome: oklch(0.115 0.006 240);
+  --well: oklch(0.145 0.008 240);
+  --stage: oklch(0.135 0.007 240);
+  --paper: oklch(0.165 0.012 240);
+  --background: oklch(0.125 0.006 240);
+  --foreground: oklch(0.985 0.002 240);
+  --card: oklch(0.165 0.008 240);
+  --card-foreground: oklch(0.985 0.002 240);
+  --popover: oklch(0.178 0.008 240);
+  --popover-foreground: oklch(0.985 0.002 240);
+  --primary: oklch(0.55 0.22 225);
+  --primary-foreground: oklch(0.985 0.002 240);
+  --secondary: oklch(0.235 0.01 240);
+  --secondary-foreground: oklch(0.985 0.002 240);
+  --muted: oklch(0.235 0.01 240);
+  --muted-foreground: oklch(0.68 0.012 240);
+  --accent: oklch(0.275 0.012 240);
+  --accent-foreground: oklch(0.985 0.002 240);
+  --destructive: oklch(0.704 0.191 22);
+  --success: oklch(0.78 0.15 160);
+  --warning: oklch(0.82 0.15 80);
+  --border: oklch(0.29 0.013 240);
+  --input: oklch(0.245 0.012 240);
+  --ring: oklch(0.55 0.22 225);
+  --chart-1: oklch(0.55 0.22 225);
+  --chart-2: oklch(0.72 0.18 160);
+  --chart-3: oklch(0.68 0.2 55);
+  --chart-4: oklch(0.65 0.22 310);
+  --chart-5: oklch(0.6 0.22 22);
+  --sidebar: oklch(0.145 0.007 240);
+  --sidebar-foreground: oklch(0.985 0.002 240);
+  --sidebar-primary: oklch(0.55 0.22 225);
+  --sidebar-primary-foreground: oklch(0.985 0.002 240);
+  --sidebar-accent: oklch(0.235 0.01 240);
+  --sidebar-accent-foreground: oklch(0.985 0.002 240);
+  --sidebar-border: oklch(0.27 0.012 240);
+  --sidebar-ring: oklch(0.55 0.22 225);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-color: color-mix(in oklch, var(--foreground) 16%, transparent)
+      transparent;
+    scrollbar-width: thin;
+  }
+  html {
+    @apply font-sans antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+    overflow: hidden;
+    user-select: none;
+  }
+  input,
+  textarea,
+  code,
+  pre {
+    user-select: text;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

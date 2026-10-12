@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <title>ZeroPad</title>
+  <rect
+    x=".75"
+    y=".75"
+    width="34.5"
+    height="34.5"
+    rx="4.5"
+    fill="#111c25"
+    stroke="#397694"
+    stroke-width="1.5"
+  />
+  <g fill="#263743">
+    <rect x="2.75" y="2.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="9.25" y="2.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="15.75" y="2.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="22.25" y="2.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="28.75" y="2.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="2.75" y="9.25" width="5.25" height="5.25" rx="1.25" />
+    <rect x="15.75" y="9.25" width="5.25" height="5.25" rx="1.25" />
+    <rect x="28.75" y="9.25" width="5.25" height="5.25" rx="1.25" />
+    <rect x="15.75" y="22.25" width="5.25" height="5.25" rx="1.25" />
+    <rect x="2.75" y="28.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="9.25" y="28.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="15.75" y="28.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="22.25" y="28.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="28.75" y="28.75" width="5.25" height="5.25" rx="1.25" />
+  </g>
+  <g fill="#d9f3ff">
+    <rect x="9.25" y="9.25" width="5.25" height="5.25" rx="1.25" />
+    <rect x="22.25" y="9.25" width="5.25" height="5.25" rx="1.25" />
+    <rect x="2.75" y="15.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="9.25" y="15.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="15.75" y="15.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="22.25" y="15.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="28.75" y="15.75" width="5.25" height="5.25" rx="1.25" />
+    <rect x="2.75" y="22.25" width="5.25" height="5.25" rx="1.25" />
+    <rect x="9.25" y="22.25" width="5.25" height="5.25" rx="1.25" />
+    <rect x="22.25" y="22.25" width="5.25" height="5.25" rx="1.25" />
+    <rect x="28.75" y="22.25" width="5.25" height="5.25" rx="1.25" />
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+[package]
+name = "zeropad"
+version = "0.2.0"
+description = "Free, open-source controller tools by Checkpoint Zero"
+authors = ["Checkpoint Zero"]
+edition = "2024"
+license = "MIT"
+
+[lib]
+name = "zeropad_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hidapi = "2.6"
+tempfile = "3"
+ts-rs = { version = "12", features = ["no-serde-warnings"] }
+zeropad-core = { path = "../crates/zeropad-core" }
+
+[target.'cfg(windows)'.dependencies]
+vigem-client = { version = "0.1.4", features = ["unstable_xtarget_notification"] }
