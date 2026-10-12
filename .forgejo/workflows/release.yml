@@ -1,0 +1,43 @@
+name: Prepare signed release draft
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Reviewed tag, for example v0.2.1-alpha.1
+        required: true
+        type: string
+jobs:
+  release:
+    runs-on: windows
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run format:check
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: git diff --exit-code -- src/lib/generated
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:release
+      - run: npm run test:e2e
+      - run: npm audit --omit=dev
+      - name: Build signed offline installer
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run release:prepare -- --tag "$env:RELEASE_TAG" --notes "docs/releases/$env:RELEASE_TAG.md"
+      - name: Upload draft for testing
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ZEROPAD_FORGE_TOKEN: ${{ secrets.ZEROPAD_FORGE_TOKEN }}
+        run: npm run release:stage -- --folder "releases/$env:RELEASE_TAG"

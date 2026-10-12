@@ -64,6 +64,10 @@ enum Command {
         reply: mpsc::Sender<Result<(), String>>,
     },
     Refresh,
+    PrepareUpdate {
+        reply: mpsc::Sender<Result<(), String>>,
+    },
+    CancelUpdate,
     Shutdown,
 }
 struct DeviceSession {
@@ -249,6 +253,18 @@ impl Engine {
             .recv_timeout(Duration::from_secs(5))
             .map_err(|_| "Controller engine did not respond.")?
     }
+    pub fn prepare_update(&self) -> Result<(), String> {
+        let (reply, result) = mpsc::channel();
+        self.sender
+            .send(Command::PrepareUpdate { reply })
+            .map_err(|_| "Controller engine is unavailable.")?;
+        result
+            .recv_timeout(Duration::from_secs(5))
+            .map_err(|_| "Controller engine did not stop in time.")?
+    }
+    pub fn cancel_update(&self) {
+        let _ = self.sender.send(Command::CancelUpdate);
+    }
     pub fn shutdown(&self) {
         let _ = self.sender.send(Command::Shutdown);
         if let Some(worker) = self.worker.lock().unwrap_or_else(|e| e.into_inner()).take() {
@@ -373,9 +389,22 @@ fn run(
     let mut rate_at = Instant::now();
     let mut profile_at = Instant::now();
     let mut error: Option<String> = None;
+    let mut installing = false;
     loop {
         while let Ok(command) = receiver.try_recv() {
             match command {
+                Command::PrepareUpdate { reply } => {
+                    installing = true;
+                    let result = finish_output(&mut active, &mut devices);
+                    for device in devices.values_mut() {
+                        device.stop_effects();
+                    }
+                    if result.is_err() {
+                        installing = false;
+                    }
+                    let _ = reply.send(result);
+                }
+                Command::CancelUpdate => installing = false,
                 Command::Shutdown => {
                     let _ = finish_output(&mut active, &mut devices);
                     for device in devices.values_mut() {
@@ -389,7 +418,12 @@ fn run(
                     expires,
                     reply,
                 } => {
-                    let result = if Instant::now() >= expires {
+                    let result = if installing && !matches!(action, FeedbackAction::StopTest) {
+                        Err(
+                            "An app update is being installed. Controller feedback is paused."
+                                .into(),
+                        )
+                    } else if Instant::now() >= expires {
                         Err("Feedback request expired. Try again.".into())
                     } else if let Some(device) = devices.get_mut(&id).filter(|d| {
                         d.descriptor.feedback_supported
@@ -459,36 +493,40 @@ fn run(
                         .iter()
                         .find(|p| p.id == profile_id)
                         .cloned();
-                    let result = if active.is_some() {
+                    let result = if installing {
+                        Err("An app update is being installed. Xbox output is paused.".into())
+                    } else if active.is_some() {
                         Err("Stop the current output before starting another controller.".into())
-                    } else if selected.is_none() {
-                        Err("Profile no longer exists.".into())
-                    } else if !devices.get(&id).is_some_and(|d| {
-                        d.state.is_some()
-                            && d.handle.is_some()
-                            && d.last_report.elapsed() < Duration::from_millis(500)
-                    }) {
-                        Err(
-                            "No recent input from this controller. Reconnect it and try again."
-                                .into(),
-                        )
-                    } else {
-                        match output::connect() {
-                            Ok(backend) => {
-                                profile = selected.unwrap();
-                                active = Some(ActiveOutput {
-                                    id,
-                                    backend,
-                                    neutralized: false,
-                                });
-                                error = None;
-                                Ok(())
-                            }
-                            Err(e) => {
-                                (available, detail) = output::probe();
-                                Err(e)
+                    } else if let Some(selected) = selected {
+                        if !devices.get(&id).is_some_and(|d| {
+                            d.state.is_some()
+                                && d.handle.is_some()
+                                && d.last_report.elapsed() < Duration::from_millis(500)
+                        }) {
+                            Err(
+                                "No recent input from this controller. Reconnect it and try again."
+                                    .into(),
+                            )
+                        } else {
+                            match output::connect() {
+                                Ok(backend) => {
+                                    profile = selected;
+                                    active = Some(ActiveOutput {
+                                        id,
+                                        backend,
+                                        neutralized: false,
+                                    });
+                                    error = None;
+                                    Ok(())
+                                }
+                                Err(e) => {
+                                    (available, detail) = output::probe();
+                                    Err(e)
+                                }
                             }
                         }
+                    } else {
+                        Err("Profile no longer exists.".into())
                     };
                     let _ = reply.send(result);
                 }

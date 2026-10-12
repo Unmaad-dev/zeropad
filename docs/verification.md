@@ -3,11 +3,38 @@
 Synthetic tests, browser previews, native smoke checks, and manual hardware
 reports provide different levels of evidence. They are recorded separately here.
 
-## Current source review — 2026-10-12
+## Updater and release review — 2026-10-12
+
+App version: **0.2.1 alpha**. Added the Forgejo release adapter, explicit native
+check/download/install commands, version-bound update signatures, and draft
+release tooling. The actual hosting platform is Forgejo.
+
+Passed locally on Windows:
+
+- TypeScript / Vite production build.
+- 10 frontend tests across 4 files.
+- 4 Edge browser workflows, including disabled update actions in previews.
+- 8 release-tool tests with mocked API responses.
+- Rust formatting, clippy with warnings denied, and 40 Rust tests.
+- A real signed fixture verifies with the embedded update key; changes to either
+  payload bytes or the signed version fail verification.
+- Production npm dependency audit: 0 advisories.
+- Documentation formatting, local links, and workflow YAML parsing.
+
+The native package's debug symbols were disabled for the Rust checks because
+local build space was limited; all workspace targets and tests were still checked.
+The public Forgejo repository/API responds without authentication. The new
+HTTPS hostname has a valid certificate, and HTTP redirects to HTTPS.
+
+The screenshots use an isolated browser preview. No new physical controller
+test, clean-PC installation, or two-version installed update test is established
+by these automated results. Remote Windows workflow execution remains pending.
+
+## Earlier source review — 2026-10-12
 
 Reviewed the latest controller UI and documentation for the new initial source
 snapshot. App version: **0.2.0**. Earlier commit identifiers were retired by the
-GitLab and local history reset; historical test results below remain dated evidence.
+forge and local history reset; historical test results below remain dated evidence.
 
 Passed locally on Windows:
 
@@ -31,7 +58,7 @@ checks. The 3D controller is lazy-loaded. No native
 rebuild, fresh-PC installer test, or new physical effects test was performed as
 part of this documentation review.
 
-Final documentation formatting, screenshot capture, and local link checks passed. GitLab server-side CI validation
+Final documentation formatting, screenshot capture, and local link checks passed. Remote CI validation
 and remote pipelines remain pending.
 
 ## Earlier corrections — 2026-10-11
@@ -112,7 +139,7 @@ No fresh-PC installation or remote release publication is recorded.
 - Forced-exit recovery and duplicate-input / HidHide behavior.
 - Multiple-device workload and measured input / feedback latency.
 - Clean-PC install / upgrade / uninstall and missing-dependency consent paths.
-- Signing, maintained output backend evaluation, and update strategy.
+- Windows Authenticode signing, maintained output backend evaluation, and installed updater validation.
 
 See [release readiness](RELEASE-READINESS.md) for the release decision and
 [TESTING.md](TESTING.md) for the manual checklist.

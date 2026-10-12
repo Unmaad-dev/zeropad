@@ -1,6 +1,6 @@
 [package]
 name = "zeropad"
-version = "0.2.0"
+version = "0.2.1"
 description = "Free, open-source controller tools by Checkpoint Zero"
 authors = ["Checkpoint Zero"]
 edition = "2024"
@@ -22,6 +22,13 @@ hidapi = "2.6"
 tempfile = "3"
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
 zeropad-core = { path = "../crates/zeropad-core" }
+tauri-plugin-updater = "2"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+semver = "1"
 
 [target.'cfg(windows)'.dependencies]
 vigem-client = { version = "0.1.4", features = ["unstable_xtarget_notification"] }
+
+[dev-dependencies]
+base64 = "0.22"
+minisign-verify = "0.3"

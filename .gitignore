@@ -13,4 +13,10 @@ playwright-report/
 !.vscode/extensions.json
 
 src-tauri/vendor/
-releases/
+/releases/
+
+# Updater signing secrets must never be committed.
+*.key
+*.key.pub
+*.pfx
+*.p12

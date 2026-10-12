@@ -2,6 +2,7 @@ mod effects;
 mod engine;
 mod output;
 mod profiles;
+mod updates;
 
 use engine::{Engine, Snapshot};
 use profiles::ProfileStore;
@@ -94,6 +95,8 @@ async fn stop_rumble(device_id: String, app: AppHandle) -> Result<(), String> {
 pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default())
         .setup(|app| {
             let store =
                 ProfileStore::open(app.path().app_config_dir()?).map_err(std::io::Error::other)?;
@@ -110,7 +113,11 @@ pub fn run() {
             delete_profile,
             configure_feedback,
             test_rumble,
-            stop_rumble
+            stop_rumble,
+            updates::get_update_state,
+            updates::check_update,
+            updates::download_update,
+            updates::install_update
         ])
         .build(tauri::generate_context!())
         .expect("ZeroPad could not initialize. Check profile storage and desktop prerequisites.");

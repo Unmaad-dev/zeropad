@@ -1,3 +1,4 @@
+import { UpdatePanel } from "@/components/update-panel";
 import { ArrowRight, Check, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ZeroPadMark } from "@/components/brand";
@@ -38,6 +39,8 @@ export function AboutPage({ run }: { run: Run }) {
           </Button>
         </div>
       </section>
+
+      <UpdatePanel />
 
       <div className="grid gap-5 @3xl:grid-cols-2">
         <Panel title="In this alpha" hint="A working foundation.">

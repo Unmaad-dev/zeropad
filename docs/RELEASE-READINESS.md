@@ -1,7 +1,7 @@
 # Release readiness
 
 Assessment date: **2026-10-12**. Reviewed source: the latest controller UI and
-documentation in the new initial source snapshot. App version: **0.2.0 alpha**.
+documentation plus the signed updater/release tooling. App version: **0.2.1 alpha**.
 
 ## Recommendation
 
@@ -32,8 +32,8 @@ and be built from the exact clean commit attached to its release.
 - Charging, RGB settings, conventional game rumble, and timed motor tests exist.
 - Offline packaging includes WebView2, the official driver wizard, dependency
   notices, checksums, and build metadata.
-- Current automated checks pass: frontend build, 6 frontend tests, 3 browser
-  workflows, Rust formatting / clippy, and 34 Rust tests.
+- Current automated checks pass: frontend build, 10 frontend tests, 4 browser
+  workflows, 8 release-tool tests, Rust formatting / clippy, and 40 Rust tests.
 - Production npm audit reports zero advisories in this review.
 
 These checks establish specific behaviors. They do not establish complete
@@ -88,7 +88,9 @@ normal controller/motor cleanup and needs a reproducible recovery procedure.
 
 ### 4. Distribution and maintenance
 
-- App and setup are unsigned; there is no configured signed update channel.
+- Version-bound updater signing and alpha/stable filtering are implemented.
+  App and setup still lack Windows Authenticode signatures. A complete
+  two-version installed update exercise remains required.
 - Windows / firmware coverage and performance under device churn remain limited.
 - The new Three.js view builds and passes browser workflows, but WebView2 GPU
   behavior, fallback, resource usage, and accessibility need broader review.
@@ -96,15 +98,15 @@ normal controller/motor cleanup and needs a reproducible recovery procedure.
   item, not an observed release-blocking failure.
 - Development dependency advisories need tracking separately from the clean
   production npm audit.
-- Neither the existing GitHub workflow nor the new GitLab workflow has a remote
-  execution result in this assessment.
+- The Forgejo workflows require a dedicated Windows runner and release secrets;
+  no remote execution result is recorded.
 
-Signing is a stable-release priority. If an alpha remains unsigned, its release
+Windows Authenticode signing is a stable-release priority. If an alpha remains unsigned, its release
 notes must state that and identify the official download and checksum source.
 
 ## Release provenance
 
-Existing testing ZIPs predate the latest UI and the GitLab/local history reset.
+Existing testing ZIPs predate the latest UI and the forge/local history reset.
 The final earlier 0.2.0 package's BUILD.json records a pre-reset source reference
 and a modified working tree. It is historical testing evidence and must be
 rebuilt from the new clean source snapshot for publication.
@@ -112,14 +114,14 @@ rebuilt from the new clean source snapshot for publication.
 For publication:
 
 1. Commit reviewed source, docs, images, and dependency lockfiles.
-2. Build from the clean release commit using `npm run package:windows`.
+2. Tag that commit and build using the signed `release:prepare` workflow.
 3. Check BUILD.json against that commit, version, architecture, and channel.
 4. Run native and clean-PC checks on that exact executable.
-5. Tag the same commit and attach that package, checksums, and release notes.
+5. Stage a draft with checksums, then explicitly publish the tested package.
 6. Keep alpha limitations visible on the website and release page.
 
 Do not choose a package solely by the newest filename or by its version string.
 Do not publish an old archive as the current UI.
 
 See [verification](verification.md), [testing](TESTING.md), and
-[GitLab publishing](GITLAB-PUBLISHING.md).
+[Forgejo publishing](FORGEJO-PUBLISHING.md) and [releasing](RELEASING.md).

@@ -89,6 +89,23 @@ After a feedback write error, check the connection and explicitly reapply settin
 These controls provide conventional rumble. Adaptive triggers and advanced
 DualSense audio haptics are not implemented.
 
+## Updating ZeroPad
+
+Open **About ZeroPad → Updates**, then click **Check for updates**. Read the
+notes, download the update, and wait for signature verification. Downloading
+does not interrupt your game. Finish playing before choosing **Install and
+restart** and confirming: Xbox output and vibration stop while setup runs.
+Saved profiles stay in place; Xbox mode starts off after restart.
+
+If a download or signature check fails, installation stays unavailable. Check
+your connection and try again. **View releases** opens the official downloads.
+The first updater-enabled build must be installed manually; older 0.2.0 builds
+have no updater. Alpha builds receive published alpha releases only.
+
+![About ZeroPad and update controls](screenshots/readme-updates.png)
+
+_This browser preview disables native update actions._
+
 ## Common problems
 
 | Symptom                                                 | What to check                                                                                         |

@@ -49,7 +49,7 @@ test("preview clearly labels sample input and disables hardware output", async (
     page.getByRole("list", { name: "Before you can turn it on" }),
   ).toContainText("Runs in the Windows desktop app");
   await page.screenshot({
-    path: "docs/screenshots/controllers-sample.png",
+    path: "test-results/controllers-sample.png",
     fullPage: true,
   });
   await page.getByRole("button", { name: "Edit active profile" }).click();
@@ -57,7 +57,7 @@ test("preview clearly labels sample input and disables hardware output", async (
     page.getByRole("heading", { name: "Edit profile", exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: "docs/screenshots/profile-editor.png",
+    path: "test-results/profile-editor.png",
     fullPage: true,
   });
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -66,7 +66,7 @@ test("preview clearly labels sample input and disables hardware output", async (
     page.getByRole("heading", { name: "Engine status" }),
   ).toBeVisible();
   await page.screenshot({
-    path: "docs/screenshots/diagnostics.png",
+    path: "test-results/diagnostics.png",
     fullPage: true,
   });
   expect(errors).toEqual([]);
@@ -143,4 +143,23 @@ test("workspace fits the minimum desktop width", async ({ page }) => {
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("browser update actions stay disabled", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "About ZeroPad", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Updates", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Check for updates" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "View releases" }),
+  ).toBeEnabled();
+  await expect(
+    page.getByText("Check and install updates in the Windows desktop app."),
+  ).toBeVisible();
 });

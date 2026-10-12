@@ -9,6 +9,8 @@
 - Battery/charging telemetry, RGB lighting, bounded rumble tests and game rumble forwarding.
 - Background HID enumeration, separated from input and feedback processing.
 - Profile persistence, generated contracts, tests, docs, and original icons.
+- Explicit signed update checks/downloads/installations with channel filtering.
+- Forgejo draft release tooling with checksums and tagged-source provenance.
 
 ## Compatibility and reliability
 
@@ -33,7 +35,8 @@
 
 - Hardware/game compatibility matrix with reproducible results.
 - Dependency and license review, signed packages, release notes.
-- Updates with verified signatures and release-channel controls.
+- Validate the signed updater across two installed Windows versions.
+- Configure a dedicated Windows release runner and Windows Authenticode signing.
 - Downloads and documentation on checkpointzero.net/zeropad.
 
 No release dates or universal compatibility claims until tested.

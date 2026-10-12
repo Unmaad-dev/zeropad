@@ -1,0 +1,26 @@
+name: Windows verification
+on:
+  push:
+    branches: [codex/foundation, main]
+  pull_request:
+jobs:
+  verify:
+    runs-on: windows
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run format:check
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: git diff --exit-code -- src/lib/generated
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:release
+      - run: npm run test:e2e
+      - run: npm audit --omit=dev

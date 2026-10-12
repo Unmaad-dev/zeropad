@@ -109,6 +109,24 @@ Normal exit joins the worker and unplugs the virtual target.
 Force termination cannot guarantee cleanup. Stale targets and active vibration
 need physical recovery testing before a stable release.
 
+## Updates and release trust
+
+The native updater discovers published releases through Forgejo's anonymous API,
+filters the compiled release channel, and uses Tauri's updater for signature and
+signed-version verification. Release manifests and download URLs must use HTTPS
+inside the configured repository. No source-hosting token is embedded in the app.
+
+Checks, downloads, and installation are separate native commands. A serialized
+pending-update state retains only verified bytes. Installation asks the input
+worker to stop output and effects and reject new output/feedback commands before
+launching setup. Failed setup preparation reopens commands without restarting
+Xbox output. Normal updater exit joins the worker.
+
+Release preparation requires clean tagged source and consistent versions.
+Publication validates checksums and the remote tag, stages persistent draft
+attachments, and requires explicit confirmation of installer testing before
+publishing. See [RELEASING.md](RELEASING.md).
+
 ## Extending compatibility
 
 Add new known devices through protocol adapters and, where needed, separate input

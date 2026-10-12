@@ -8,12 +8,12 @@
 Free, open-source controller tools for Windows, by <a href="https://checkpointzero.net">Checkpoint Zero</a>.</p>
 
 <p align="center">
-  <a href="https://git.gamerlog.net/coldweather/zeropad">Source</a> ·
+  <a href="https://git.checkpointzero.net/coldweather/zeropad">Source</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#controller-support">Controller support</a> ·
   <a href="docs/USER-GUIDE.md">User guide</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
-  <a href="docs/GITLAB-PUBLISHING.md">Publish on GitLab</a>
+  <a href="docs/FORGEJO-PUBLISHING.md">Publish on Forgejo</a>
 </p>
 
 ![ZeroPad controller workspace with split render and drawing views and the Xbox mode dock](docs/screenshots/readme-workspace.png)
@@ -33,7 +33,7 @@ ZeroPad turns supported PlayStation controllers into a virtual Xbox 360 controll
 for Windows games that expect XInput. Monitor your inputs, tune your layout, adjust
 the lightbar, and control conventional vibration from one desktop workspace.
 
-**Current version: 0.2.0 alpha · Windows 10/11 x64 · MIT licensed.**
+**Current version: 0.2.1 alpha · Windows 10/11 x64 · MIT licensed.**
 The app works on tested DualSense paths, but wider hardware coverage and
 fresh-PC installation still need validation. See the
 [release assessment](docs/RELEASE-READINESS.md) and [verification record](docs/verification.md).
@@ -117,6 +117,20 @@ For duplicate input, missing drivers, lighting, charging, and vibration help,
 read the [user guide](docs/USER-GUIDE.md). The [testing guide](docs/TESTING.md)
 includes a checklist for reporting useful results.
 
+## Updates and releases
+
+Open **About ZeroPad → Updates** to check for a published update, read its notes,
+download with progress, and verify its signature. Installing requires a separate
+confirmation and stops controller output before setup. Saved profiles are kept.
+The first updater-enabled installer must be installed manually.
+
+![ZeroPad About page with its update panel](docs/screenshots/readme-updates.png)
+
+_The browser preview disables native update actions._
+
+See [Releasing ZeroPad](docs/RELEASING.md) for signed builds, draft testing, and
+explicit release publication through Forgejo.
+
 ## A closer look
 
 ![ZeroPad lightbar presets, brightness, and rumble controls](docs/screenshots/readme-feedback.png)
@@ -183,6 +197,7 @@ git diff --exit-code -- src/lib/generated
 npm run build
 npm test
 npm run test:e2e
+npm run test:release
 npm audit --omit=dev
 ```
 
@@ -210,8 +225,8 @@ To refresh the README images after a frontend build:
 npm run docs:screenshots
 ```
 
-See [GitLab publishing](docs/GITLAB-PUBLISHING.md) for repository setup,
-Windows CI, release downloads, and moving to `git.checkpointzero.net`.
+See [Forgejo publishing](docs/FORGEJO-PUBLISHING.md) for repository setup,
+Windows CI and the completed hostname migration.
 
 ## Contribute and report issues
 

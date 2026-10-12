@@ -3,6 +3,9 @@
 ZeroPad's original code is MIT licensed. Dependencies retain their upstream licenses.
 
 - Tauri: MIT / Apache-2.0 — https://github.com/tauri-apps/tauri
+- Tauri updater plugin: MIT / Apache-2.0 — https://github.com/tauri-apps/plugins-workspace
+- reqwest: MIT / Apache-2.0 — https://github.com/seanmonstar/reqwest
+- minisign-verify: MIT — https://github.com/jedisct1/rust-minisign-verify
 - React: MIT — https://github.com/facebook/react
 - Base UI: MIT — https://github.com/mui/base-ui
 - shadcn/ui: MIT — https://github.com/shadcn-ui/ui

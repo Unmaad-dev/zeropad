@@ -9,4 +9,4 @@ docs/screenshots
 test-results
 playwright-report
 src-tauri/vendor
-releases
+/releases

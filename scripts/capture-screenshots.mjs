@@ -147,6 +147,15 @@ try {
     "docs/screenshots/readme-diagnostics.png",
     "docs/screenshots/diagnostics.png",
   );
+  await page
+    .getByRole("button", { name: "About ZeroPad", exact: true })
+    .click();
+  await page.getByRole("heading", { name: "Updates", exact: true }).waitFor();
+  await page.locator("main").evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: "docs/screenshots/readme-updates.png" });
   if (errors.length) throw new Error(errors.join("\n"));
   console.log(
     "Captured README screenshots from the built browser preview (sample data).",
