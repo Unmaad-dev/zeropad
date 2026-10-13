@@ -4,7 +4,9 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
-const executable = path.resolve("target/release/zeropad.exe");
+const executable = path.resolve(
+  process.env.ZEROPAD_SMOKE_EXECUTABLE || "target/release/zeropad.exe",
+);
 if (!existsSync(executable))
   throw new Error("Build the desktop app first with npm run tauri build.");
 const port = 9239;
@@ -57,6 +59,16 @@ try {
   await expect
     .poll(async () => !(await snapshot()).scanning, { timeout: 150000 })
     .toBe(true);
+  // Periodic hot-plug discovery must not pulse the sidebar's visible scan state.
+  // Observe multiple two-second discovery cycles before requesting a manual scan.
+  for (
+    let sample = 0;
+    sample < (process.env.ZEROPAD_SMOKE_PREVIOUS ? 0 : 130);
+    sample++
+  ) {
+    expect((await snapshot()).scanning).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
   const before = await snapshot();
   expect(before.outputDeviceId).toBeNull();
   expect(before.profiles.some((profile) => profile.id === "default")).toBe(
@@ -330,6 +342,29 @@ try {
   expect(unverifiedInstall).toMatch(
     /Check for an update first|Download and verify the update first/,
   );
+  let updateDownload = "not tested";
+  if (process.argv.includes("--download")) {
+    expect(updateState.info).not.toBeNull();
+    await page
+      .getByRole("button", { name: "Download update", exact: true })
+      .click();
+    await expect(
+      page.getByText("Your update is verified and ready to install."),
+    ).toBeVisible({ timeout: 320000 });
+    const verified = await page.evaluate(() =>
+      window.__TAURI_INTERNALS__.invoke("get_update_state"),
+    );
+    expect(verified.downloaded).toBe(true);
+    expect(verified.info.version).toBe(updateState.info.version);
+    await page
+      .getByRole("button", { name: "Install and restart", exact: true })
+      .click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: "Later", exact: true }).click();
+    expect((await snapshot()).outputDeviceId).toBeNull();
+    updateDownload =
+      "complete, native signature verified, installation consent shown and cancelled";
+  }
   expect(errors).toEqual([]);
   console.log(
     JSON.stringify(
@@ -337,6 +372,7 @@ try {
         nativeStartup: "passed",
         ipc: "passed",
         nativeUpdateCheck: "passed",
+        updateDownload,
         unverifiedInstall: "rejected",
         missingDeviceOutput: "rejected",
         controllerCount: before.devices.length,

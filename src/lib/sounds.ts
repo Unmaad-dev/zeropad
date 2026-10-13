@@ -41,6 +41,19 @@ const SPACING: Partial<Record<Sound, number>> = {
   release: 30,
 };
 const lastPlayed = new Map<Sound, number>();
+const CONTROLLER = new Set<Sound>([
+  "press",
+  "dpad",
+  "bumper",
+  "thock",
+  "home",
+  "system",
+  "pad",
+  "release",
+  "ratchet",
+  "detent",
+  "flick",
+]);
 
 const STORAGE_KEY = "zeropad.sounds.v1";
 let enabled = readEnabled();
@@ -374,7 +387,8 @@ export function playSound(sound: Sound, level?: number) {
     const ctx = audio();
     if (!ctx) return;
     const out = ctx.createGain();
-    out.gain.value = 0.35;
+    // The controller preview speaks up: its clicks are feedback, not decoration
+    out.gain.value = CONTROLLER.has(sound) ? 0.8 : 0.35;
     out.connect(ctx.destination);
     SOUNDS[sound](ctx, out, level);
   } catch {
@@ -386,6 +400,17 @@ const TARGET = "[data-sound]";
 
 /** One listener for the whole app: a tick when pointing at a control, a tap on press. */
 export function useSoundLayer() {
+  // Browsers only let audio start after a click or key press; wake it on the first
+  // one, so the controller preview can click even before any button is pressed
+  useEffect(() => {
+    const unlock = () => void audio();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
   useEffect(() => {
     let hovered: Element | null = null;
     const find = (event: Event) => {

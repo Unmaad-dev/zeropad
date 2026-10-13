@@ -337,3 +337,170 @@ test("resuming a draft checks every existing asset and rejects remote tampering"
     f.cleanup();
   }
 });
+
+import { storageUrl } from "./lib/release-storage.mjs";
+import { uploadR2 } from "./lib/r2-release.mjs";
+const storage = {
+  provider: "r2",
+  bucket: "zeropad-releases",
+  publicUrl: "https://downloads.checkpointzero.net/zeropad",
+};
+
+test("R2 paths reject credentials, HTTP, query strings and traversal", () => {
+  assert.equal(
+    storageUrl(storage, "v0.2.1-alpha.1", "setup.exe"),
+    storage.publicUrl + "/v0.2.1-alpha.1/setup.exe",
+  );
+  for (const publicUrl of [
+    "http://downloads.test",
+    "https://user:pass@downloads.test",
+    "https://downloads.test?token=secret",
+    "https://downloads.test/%2e%2e/other",
+  ])
+    assert.throws(() =>
+      storageUrl({ ...storage, publicUrl }, "v0.2.1-alpha.1", "setup.exe"),
+    );
+  assert.throws(() => storageUrl(storage, "../escape", "setup.exe"));
+  assert.throws(() => storageUrl(storage, "v0.2.1-alpha.1", "../setup.exe"));
+});
+
+test("existing R2 artifacts are verified and never overwritten", async () => {
+  const file = { name: "setup.exe", sha256: sha256(Buffer.from("verified")) };
+  for (const valid of [true, false]) {
+    const request = async (url, options) =>
+      new Response(
+        options?.method === "HEAD" ? null : valid ? "verified" : "changed",
+      );
+    const result = uploadR2({
+      storage,
+      tag: "v0.2.1-alpha.1",
+      file,
+      folder: ".",
+      request,
+    });
+    if (valid)
+      assert.equal(
+        await result,
+        storageUrl(storage, "v0.2.1-alpha.1", file.name),
+      );
+    else await assert.rejects(result, /refusing to overwrite/);
+  }
+});
+
+test("R2 staging links the installer externally and does not send Forgejo credentials to Cloudflare", async () => {
+  const f = fixture();
+  try {
+    f.plan.storage = storage;
+    writeFileSync(
+      path.join(f.folder, "release-plan.json"),
+      JSON.stringify(f.plan),
+    );
+    let storageVerified = 0,
+      externalAttached = false;
+    const request = async (url, options = {}) => {
+      const value = String(url),
+        suffix = value.split("/api/v1/repos/coldweather/zeropad")[1];
+      const json = (value) => new Response(JSON.stringify(value));
+      if (value.startsWith(storage.publicUrl)) {
+        assert.equal(options.headers?.Authorization, undefined);
+        return new Response(
+          readFileSync(path.join(f.folder, value.split("/").pop())),
+        );
+      }
+      if (suffix === "") return json({ private: false });
+      if (suffix.startsWith("/tags/"))
+        return json({ commit: { sha: f.plan.sourceCommit } });
+      if (suffix.startsWith("/releases?")) return json([]);
+      if (suffix.startsWith("/releases/tags/"))
+        return new Response(null, { status: 404 });
+      if (suffix === "/releases") return json({ id: 7, draft: true });
+      if (suffix === "/releases/7/assets") return json([]);
+      if (suffix.startsWith("/releases/7/assets?")) {
+        assert.equal(storageVerified, f.plan.files.length);
+        const name = new URL(value).searchParams.get("name");
+        if (name === f.plan.installer) {
+          assert.ok(options.body instanceof FormData);
+          assert.equal(
+            options.body.get("external_url"),
+            storageUrl(storage, f.plan.tag, name),
+          );
+          externalAttached = true;
+          return json({
+            name,
+            browser_download_url: storageUrl(storage, f.plan.tag, name),
+          });
+        }
+        return json({ name });
+      }
+      throw new Error("Unexpected URL " + value);
+    };
+    const result = await publishRelease({
+      folder: f.folder,
+      token: "fixture",
+      request,
+      uploadStorage: async ({ file }) => {
+        assert.ok(file.sha256);
+        storageVerified++;
+      },
+    });
+    assert.equal(result.draft, true);
+    assert.ok(externalAttached);
+    const manifest = JSON.parse(
+      readFileSync(path.join(f.folder, "update.json")),
+    );
+    // Older installed builds still trust the repository URL, which redirects to R2.
+    assert.ok(
+      manifest.platforms["windows-x86_64"].url.startsWith(
+        repository + "/releases/download/",
+      ),
+    );
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("failed R2 verification cannot attach downloads or publish the draft", async () => {
+  const f = fixture();
+  try {
+    f.plan.storage = storage;
+    writeFileSync(
+      path.join(f.folder, "release-plan.json"),
+      JSON.stringify(f.plan),
+    );
+    let mutations = 0;
+    const request = async (url, options = {}) => {
+      const suffix = String(url).split("/api/v1/repos/coldweather/zeropad")[1];
+      if (options.method === "POST") {
+        mutations++;
+        return new Response(JSON.stringify({ id: 7 }));
+      }
+      if (options.method === "PATCH") throw new Error("Must not publish");
+      if (suffix === "")
+        return new Response(JSON.stringify({ private: false }));
+      if (suffix.startsWith("/tags/"))
+        return new Response(
+          JSON.stringify({ commit: { sha: f.plan.sourceCommit } }),
+        );
+      if (suffix.startsWith("/releases?")) return new Response("[]");
+      if (suffix.startsWith("/releases/tags/"))
+        return new Response(null, { status: 404 });
+      throw new Error("Unexpected request");
+    };
+    await assert.rejects(
+      publishRelease({
+        folder: f.folder,
+        token: "fixture",
+        request,
+        publish: true,
+        confirmed: true,
+        uploadStorage: async () => {
+          throw new Error("checksum failed");
+        },
+      }),
+      /checksum/,
+    );
+    assert.equal(mutations, 1); // Only the empty draft may exist.
+  } finally {
+    f.cleanup();
+  }
+});

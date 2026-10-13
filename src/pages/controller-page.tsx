@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Bluetooth,
   BatteryCharging,
   CircleAlert,
   CircleHelp,
-  Power,
+  Gamepad2,
+  X,
   SlidersHorizontal,
   Usb,
 } from "lucide-react";
@@ -235,9 +236,11 @@ export function ControllerPage({
 /* ── Xbox controller mode ─────────────────────────────────────────────────── */
 
 /**
- * Xbox controller mode, docked along the bottom of the controller stage: what it does,
- * the profile it plays with, and the switch. Anything in the way, and the "when do I
- * need this" help, open as a strip just above it.
+ * Xbox controller mode, floating in the corner of the controller plate: one switch,
+ * which goes Xbox green while games see an Xbox controller, and a help button beside it.
+ * Help opens a card over the plate — drawn like the plate's own annotations — with what
+ * the mode does, the profile it plays with, and anything in the way. Nothing here moves
+ * the layout.
  */
 function XboxModeDock({
   snapshot,
@@ -258,7 +261,7 @@ function XboxModeDock({
   onEditProfile: () => void;
   onOpenDiagnostics: () => void;
 }) {
-  const [explain, setExplain] = useState(false);
+  const [open, setOpen] = useState(false);
   const descriptor = device.descriptor;
   const name = familyLabels[descriptor.family];
   const preview = snapshot.mode === "preview";
@@ -300,93 +303,244 @@ function XboxModeDock({
       });
   }
 
+  const blocked = !on && blockers.length > 0;
+  const toggle = () => {
+    if (on) {
+      playSound("close");
+      void run(stopOutput, "Xbox controller mode is off.");
+    } else
+      void run(
+        () => startOutput(descriptor.id, profile.id),
+        "Xbox controller mode is on.",
+      ).then((ok) => {
+        if (ok) playSound("confirm");
+      });
+  };
+
+  // The card closes on Escape or a click anywhere else
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
-    <section
+    <div
+      ref={root}
+      role="group"
       aria-label="Xbox controller mode"
       data-selected={on ? "" : undefined}
-      className={cn(
-        "relative border-t backdrop-blur-sm transition-colors",
-        on
-          ? "output-running border-primary/40 bg-primary/[0.07]"
-          : "border-border/60 bg-card/70",
-      )}
+      className="relative flex items-center gap-2 font-hud"
     >
-      {!on && blockers.length > 0 && (
-        <ul
-          aria-label="Before you can turn it on"
-          className="flex flex-wrap gap-x-6 gap-y-1.5 border-b border-warning/20 bg-warning/[0.06] px-4 py-2"
+      {open && (
+        <XboxModeCard
+          name={name}
+          on={on}
+          outputSince={outputSince}
+          blockers={blockers}
+          snapshot={snapshot}
+          profile={profile}
+          run={run}
+          onEditProfile={onEditProfile}
+          onOpenDiagnostics={onOpenDiagnostics}
+          onClose={() => setOpen(false)}
+        />
+      )}
+
+      {/* The switch: a pill with a sliding knob, Xbox green when it's on */}
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-label={
+          on ? "Turn off Xbox controller mode" : "Turn on Xbox controller mode"
+        }
+        title={
+          blocked
+            ? `${blockers[0].title}. Open help for details.`
+            : on
+              ? "Games see an Xbox 360 controller. Click to turn off."
+              : `Make your ${name} work in any PC game`
+        }
+        disabled={busy || blocked}
+        onClick={toggle}
+        className={cn(
+          "group/switch relative flex h-10 items-center gap-2.5 rounded-full border py-1 pr-1 pl-4 text-[11px] font-bold tracking-[0.18em] uppercase shadow-[0_10px_30px_-18px_rgba(0,0,0,.8)] backdrop-blur-md transition-[background-color,border-color,color,box-shadow] duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed",
+          on
+            ? "border-[#2fbf2f]/60 bg-[#107c10] text-white shadow-[0_0_28px_-6px_#16a316]"
+            : "border-foreground/25 bg-paper/85 text-foreground hover:border-foreground/45 disabled:text-muted-foreground disabled:hover:border-foreground/25",
+        )}
+      >
+        <span className="whitespace-nowrap">Xbox mode</span>
+        {on && (
+          <span className="font-mono text-[10px] font-medium tracking-normal text-white/80 normal-case">
+            <Elapsed since={outputSince} />
+          </span>
+        )}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "relative h-8 w-14 rounded-full transition-colors duration-300",
+            on ? "bg-white/20" : "bg-foreground/10",
+          )}
         >
-          {blockers.map((blocker) => (
-            <li
-              key={blocker.title}
-              className="flex min-w-0 items-center gap-2 text-[12.5px] leading-5"
-            >
-              <CircleAlert className="size-3.5 shrink-0 text-warning" />
-              <span className="font-medium">{blocker.title}</span>
-              <span className="text-muted-foreground">{blocker.fix}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {explain && (
-        <div className="grid gap-x-6 gap-y-1.5 border-b border-border/60 px-4 py-2.5 text-[12.5px] leading-5 text-muted-foreground duration-200 animate-in fade-in-0 slide-in-from-bottom-1 @3xl/stage:grid-cols-3">
-          <p>
-            <span className="font-medium text-foreground">Turn it on</span> if a
-            game ignores your controller, or shows the wrong button prompts.
-          </p>
-          <p>
-            <span className="font-medium text-foreground">Leave it off</span>{" "}
-            for games that already support PlayStation controllers.
-          </p>
-          <p>
-            Seeing double input? Hide the real controller with HidHide.{" "}
-            <InlineLink onClick={onOpenDiagnostics}>Setup help</InlineLink>
-          </p>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
-        {/* What it does, as a picture: your controller becomes an Xbox controller */}
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div
-            aria-hidden="true"
-            className="hidden shrink-0 items-center gap-1 rounded-lg border border-border/70 bg-background/40 px-2 py-1.5 @xl/stage:flex"
+          <span
+            className={cn(
+              "absolute top-1 left-1 grid size-6 place-items-center rounded-full shadow-[0_2px_6px_rgba(0,0,0,.35)] transition-[translate,background-color,color] duration-300 ease-[cubic-bezier(.34,1.56,.64,1)]",
+              on
+                ? "translate-x-6 bg-white text-[#107c10]"
+                : "bg-foreground/80 text-background group-disabled/switch:bg-foreground/35",
+            )}
           >
+            <Gamepad2 className="size-3.5" />
+          </span>
+        </span>
+      </button>
+
+      {/* Help, with a mark when something's in the way */}
+      <button
+        type="button"
+        data-sound=""
+        aria-label="Xbox mode help"
+        aria-expanded={open}
+        title="What is Xbox mode?"
+        onClick={() => setOpen((value) => !value)}
+        className={cn(
+          "relative grid size-10 shrink-0 place-items-center rounded-full border backdrop-blur-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+          open
+            ? "border-foreground/50 bg-foreground text-background"
+            : "border-foreground/25 bg-paper/85 text-muted-foreground hover:border-foreground/45 hover:text-foreground",
+        )}
+      >
+        <CircleHelp className="size-[18px]" />
+        {blocked && !open && (
+          <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-warning ring-2 ring-stage" />
+        )}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * The help card: what Xbox mode does, drawn like a note on the plate — paper, an ink
+ * frame with corner ticks, a leader down to the help button.
+ */
+function XboxModeCard({
+  name,
+  on,
+  outputSince,
+  blockers,
+  snapshot,
+  profile,
+  run,
+  onEditProfile,
+  onOpenDiagnostics,
+  onClose,
+}: {
+  name: string;
+  on: boolean;
+  outputSince: number | null;
+  blockers: Array<{ title: string; fix: ReactNode }>;
+  snapshot: Snapshot;
+  profile: Profile;
+  run: Run;
+  onEditProfile: () => void;
+  onOpenDiagnostics: () => void;
+  onClose: () => void;
+}) {
+  const rule = "border-foreground/15";
+  return (
+    <div
+      role="dialog"
+      aria-label="Xbox mode help"
+      className="paper-grain absolute right-0 bottom-full z-30 mb-4 w-[21rem] origin-bottom-right overflow-visible rounded-md border border-foreground/30 bg-paper/95 shadow-[0_24px_60px_-30px_rgba(0,0,0,.75)] backdrop-blur-md duration-200 animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-1"
+    >
+      {/* Corner ticks, like registration marks on a drawing */}
+      {[
+        "-top-1 -left-1 border-t border-l",
+        "-top-1 -right-1 border-t border-r",
+        "-bottom-1 -left-1 border-b border-l",
+      ].map((place) => (
+        <span
+          key={place}
+          aria-hidden="true"
+          className={cn("absolute size-2 border-foreground/50", place)}
+        />
+      ))}
+      {/* Leader down to the help button */}
+      <span
+        aria-hidden="true"
+        className="absolute top-full right-[19px] h-4 w-px bg-foreground/40"
+      />
+
+      <div className="relative z-10">
+        <header
+          className={cn(
+            "flex items-start gap-3 border-b px-4 pt-3 pb-2.5",
+            rule,
+          )}
+        >
+          <div className="min-w-0 flex-1">
+            <Hud className="block text-[9px] tracking-[0.24em]">
+              Fig. — what games see
+            </Hud>
+            <h2 className="mt-0.5 text-[14px] leading-tight font-bold tracking-[0.08em] uppercase">
+              Xbox controller mode
+            </h2>
+          </div>
+          <span
+            className={cn(
+              "mt-0.5 inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.2em] uppercase",
+              on ? "text-[#2fbf2f]" : "text-muted-foreground",
+            )}
+          >
+            <StatusDot tone={on ? "success" : "muted"} live={on} />
+            {on ? "On" : "Off"}
+            {on && <Elapsed since={outputSince} />}
+          </span>
+          <button
+            type="button"
+            data-sound=""
+            aria-label="Close help"
+            onClick={onClose}
+            className="-mt-0.5 -mr-1.5 grid size-6 place-items-center rounded text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        </header>
+
+        {/* The idea, as a little diagram */}
+        <div className={cn("flex items-center gap-3 border-b px-4 py-3", rule)}>
+          <div aria-hidden="true" className="flex shrink-0 items-center gap-1">
             <ControllerThumb className="h-6 w-auto" live />
             <Relay on={on} />
             <XboxPad lit={on} />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="font-hud text-[13px] leading-tight font-bold tracking-[0.1em] whitespace-nowrap uppercase">
-                Xbox controller mode
-              </h2>
-              <span
-                className={cn(
-                  "inline-flex h-5 shrink-0 items-center gap-1.5 rounded px-1.5 font-hud text-[10px] font-bold tracking-[0.18em] uppercase",
-                  on
-                    ? "bg-primary/15 text-primary"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                <StatusDot tone={on ? "primary" : "muted"} live={on} />
-                {on ? "On" : "Off"}
-              </span>
-              {on && <Elapsed since={outputSince} />}
-            </div>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
-              {on
-                ? `Games see an Xbox 360 controller driven by your ${name}.`
-                : `Makes your ${name} work in any PC game.`}
-            </p>
-          </div>
+          <p className="font-sans text-[12px] leading-[1.4] text-muted-foreground">
+            Games expect an Xbox controller. This makes your {name} look like
+            one.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Profile */}
-          <div className="flex h-9 items-center gap-1 rounded-lg border border-border/70 bg-background/50 pr-1 pl-2.5">
-            <Hud className="text-[9px] whitespace-nowrap">Profile</Hud>
+        {/* Profile */}
+        <div
+          className={cn(
+            "flex items-center gap-1 border-b py-1.5 pr-2 pl-4",
+            rule,
+          )}
+        >
+          <div className="min-w-0 flex-1">
+            <Hud className="block text-[9px] tracking-[0.24em]">Plays with</Hud>
             <Select
               value={profile.id}
               onValueChange={(value) => {
@@ -401,8 +555,7 @@ function XboxModeDock({
             >
               <SelectTrigger
                 aria-label="Active profile"
-                title={`Deadzone ${Math.round(profile.leftDeadzone * 100)}/${Math.round(profile.rightDeadzone * 100)}% · ${remapCount(profile.mappings)} remaps`}
-                className="h-7 w-36 border-0 bg-transparent px-1.5 text-sm font-semibold shadow-none dark:bg-transparent"
+                className="-ml-0.5 h-6 w-full border-0 bg-transparent px-0.5 font-mono text-[12px] font-semibold shadow-none dark:bg-transparent"
               >
                 <SelectValue>{profile.name}</SelectValue>
               </SelectTrigger>
@@ -414,60 +567,66 @@ function XboxModeDock({
                 ))}
               </SelectContent>
             </Select>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Edit active profile"
-              title="Edit profile"
-              onClick={onEditProfile}
-            >
-              <SlidersHorizontal />
-            </Button>
+            <span className="block font-mono text-[10px] text-muted-foreground">
+              Deadzone {Math.round(profile.leftDeadzone * 100)}/
+              {Math.round(profile.rightDeadzone * 100)}% ·{" "}
+              {remapCount(profile.mappings)} remaps
+            </span>
           </div>
-
           <Button
             variant="ghost"
-            size="icon"
-            aria-label="When do I need this?"
-            aria-expanded={explain}
-            title="When do I need this?"
-            onClick={() => setExplain((value) => !value)}
-            className={cn(explain && "bg-foreground/[0.08] text-foreground")}
+            size="icon-sm"
+            aria-label="Edit active profile"
+            title="Edit profile"
+            onClick={onEditProfile}
           >
-            <CircleHelp />
+            <SlidersHorizontal />
           </Button>
-
-          {on ? (
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => {
-                playSound("close");
-                void run(stopOutput, "Xbox controller mode is off.");
-              }}
-            >
-              <Power />
-              Turn off Xbox controller mode
-            </Button>
-          ) : (
-            <Button
-              disabled={busy || blockers.length > 0}
-              onClick={() =>
-                void run(
-                  () => startOutput(descriptor.id, profile.id),
-                  "Xbox controller mode is on.",
-                ).then((ok) => {
-                  if (ok) playSound("confirm");
-                })
-              }
-            >
-              <Power />
-              Turn on Xbox controller mode
-            </Button>
-          )}
         </div>
+
+        {/* Notes: what's in the way, then when it's worth it */}
+        {!on && blockers.length > 0 && (
+          <ol
+            aria-label="Before you can turn it on"
+            className={cn("space-y-1.5 border-b px-4 py-2.5 font-sans", rule)}
+          >
+            {blockers.map((blocker, index) => (
+              <li
+                key={blocker.title}
+                className="flex gap-2.5 text-[12px] leading-[1.4]"
+              >
+                <span className="mt-px inline-flex shrink-0 items-center gap-1 font-hud text-[9px] font-bold tracking-[0.18em] text-warning uppercase">
+                  <CircleAlert className="size-3" />
+                  Note {index + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="font-medium">{blocker.title}.</span>{" "}
+                  <span className="text-muted-foreground">{blocker.fix}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-4 py-2.5 text-[12px] leading-[1.4]">
+          <dt className="pt-px text-[9px] font-bold tracking-[0.2em] text-foreground uppercase">
+            On
+          </dt>
+          <dd className="font-sans text-muted-foreground">
+            if a game ignores your controller, or shows the wrong prompts.
+          </dd>
+          <dt className="pt-px text-[9px] font-bold tracking-[0.2em] text-foreground uppercase">
+            Off
+          </dt>
+          <dd className="font-sans text-muted-foreground">
+            for games that already support PlayStation controllers.
+          </dd>
+          <dd className="col-span-2 pt-0.5 font-sans text-[11px] text-muted-foreground/80">
+            Double input? Hide the real controller with HidHide.{" "}
+            <InlineLink onClick={onOpenDiagnostics}>Setup help</InlineLink>
+          </dd>
+        </dl>
       </div>
-    </section>
+    </div>
   );
 }
 

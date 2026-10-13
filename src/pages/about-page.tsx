@@ -81,8 +81,8 @@ export function AboutPage({ run }: { run: Run }) {
 
       <Notice>
         ViGEmBus is retired. This alpha can use an existing installation; a
-        maintained backend comes before a public release. ZeroPad never installs
-        or configures drivers on its own.
+        maintained backend is planned for a stable release. ZeroPad never
+        installs or configures drivers on its own.
       </Notice>
     </div>
   );

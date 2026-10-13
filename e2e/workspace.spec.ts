@@ -44,7 +44,8 @@ test("preview clearly labels sample input and disables hardware output", async (
   await expect(
     page.getByRole("slider", { name: "Rumble strength", exact: true }),
   ).toBeDisabled();
-  // The readiness list explains why output can't start in the browser.
+  // Xbox mode help explains why output can't start in the browser.
+  await page.getByRole("button", { name: "Xbox mode help" }).click();
   await expect(
     page.getByRole("list", { name: "Before you can turn it on" }),
   ).toContainText("Runs in the Windows desktop app");

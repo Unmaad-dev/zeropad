@@ -1,5 +1,12 @@
 import { cn } from "cn";
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ControllerDiagram,
   type LightbarLook,
@@ -45,7 +52,7 @@ export function ControllerStage({
   light?: LightbarLook | null;
   /** The controller is vibrating right now: the drawing shakes with it. */
   rumbling?: boolean;
-  /** Controls docked along the bottom of the stage (Xbox controller mode). */
+  /** Xbox controller mode, floating in the plate's bottom-right corner. */
   dock?: ReactNode;
 }) {
   const { descriptor } = device;
@@ -54,6 +61,26 @@ export function ControllerStage({
   const live = Boolean(device.state);
   const held = state?.buttons ?? [];
   const [split, setSplit] = useState(0.5);
+
+  // While the block sits over the plate, the callouts on that side stack above it
+  const dockRef = useRef<HTMLDivElement>(null);
+  const [reserve, setReserve] = useState(0);
+  const docked = Boolean(dock);
+  useEffect(() => {
+    const element = dockRef.current;
+    if (!element) return;
+    const measure = () =>
+      setReserve(
+        getComputedStyle(element).position === "absolute"
+          ? element.offsetHeight + 12
+          : 0,
+      );
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    if (element.parentElement) observer.observe(element.parentElement);
+    measure();
+    return () => observer.disconnect();
+  }, [docked]);
 
   return (
     <section
@@ -88,8 +115,8 @@ export function ControllerStage({
         </span>
       </header>
 
-      {/* As tall as the window allows, keeping Xbox mode in view below it */}
-      <div className="relative h-[clamp(13rem,calc(100dvh_-_29rem),34rem)] shrink-0">
+      {/* As tall as the window allows, keeping Xbox mode in view */}
+      <div className="relative h-[clamp(13rem,calc(100dvh_-_24rem),38rem)] shrink-0">
         <Suspense
           fallback={
             <div className="absolute inset-0 grid place-items-center px-10">
@@ -110,10 +137,17 @@ export function ControllerStage({
             family={family}
             split={supported ? split : 1}
             onSplitChange={supported ? setSplit : undefined}
+            reserveRight={reserve}
             className="absolute inset-0"
           />
         </Suspense>
       </div>
+
+      {dock && (
+        <div ref={dockRef} className="absolute right-4 bottom-[3.75rem] z-20">
+          {dock}
+        </div>
+      )}
 
       <footer className="flex items-center gap-3 border-t border-border/60 bg-background/40 px-4 py-2.5 backdrop-blur-sm">
         <Hud className="text-[10px]">Held</Hud>
@@ -137,7 +171,6 @@ export function ControllerStage({
           {hex4(descriptor.vendorId)}:{hex4(descriptor.productId)}
         </code>
       </footer>
-      {dock}
     </section>
   );
 }

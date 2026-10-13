@@ -54,7 +54,7 @@ export function AppSidebar({
     (device) => !device.descriptor.inputSupported,
   );
   const preview = snapshot?.mode === "preview";
-  const scanning = busy || Boolean(snapshot?.scanning);
+  const scanning = Boolean(snapshot?.scanning);
   const sounds = useSoundsEnabled();
 
   return (
@@ -100,7 +100,7 @@ export function AppSidebar({
               <RefreshCw className={cn("size-3.5", scanning && "spin")} />
             </button>
           </div>
-          {snapshot?.scanning && (
+          {scanning && (
             <div
               aria-live="polite"
               className="mb-2 flex items-center gap-2 px-2 text-[11px] text-muted-foreground"

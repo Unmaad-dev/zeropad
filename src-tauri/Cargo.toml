@@ -1,6 +1,6 @@
 [package]
 name = "zeropad"
-version = "0.2.2"
+version = "0.2.3"
 description = "Free, open-source controller tools by Checkpoint Zero"
 authors = ["Checkpoint Zero"]
 edition = "2024"
@@ -8,7 +8,8 @@ license = "MIT"
 
 [lib]
 name = "zeropad_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# ZeroPad currently targets Windows desktop; the executable only needs an rlib.
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

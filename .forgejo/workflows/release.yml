@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Reviewed tag, for example v0.2.2-alpha.1
+        description: Reviewed tag, for example v0.2.3-alpha.1
         required: true
         type: string
 jobs:
@@ -37,8 +37,13 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run release:prepare -- --tag "$env:RELEASE_TAG" --notes "docs/releases/$env:RELEASE_TAG.md"
       - run: npm run test:native
+      - run: npm install --global wrangler@4.92.0
       - name: Upload draft for testing
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ZEROPAD_FORGE_TOKEN: ${{ secrets.ZEROPAD_FORGE_TOKEN }}
-        run: npm run release:stage -- --folder "releases/$env:RELEASE_TAG"
+        run: |
+          $env:ZEROPAD_WRANGLER = Join-Path (npm root -g) "wrangler/bin/wrangler.js"
+          npm run release:stage -- --folder "releases/$env:RELEASE_TAG"

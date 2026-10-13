@@ -8,7 +8,7 @@ const { values } = parseArgs({
 });
 if (!values.tag || !values.notes)
   throw new Error(
-    "Usage: npm run release:prepare -- --tag v0.2.2-alpha.1 --notes docs/releases/v0.2.2-alpha.1.md",
+    "Usage: npm run release:prepare -- --tag v0.2.3-alpha.1 --notes docs/releases/v0.2.3-alpha.1.md",
   );
 const read = (p) => fs.readFileSync(p, "utf8");
 const pkg = JSON.parse(read("package.json")),
@@ -125,6 +125,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       repository: config.repository,
+      ...(config.storage ? { storage: config.storage } : {}),
       version: pkg.version,
       tag: values.tag,
       channel: config.channel,

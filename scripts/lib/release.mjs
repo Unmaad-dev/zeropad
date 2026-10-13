@@ -1,3 +1,4 @@
+import { storageUrl } from "./release-storage.mjs";
 import { createHash } from "node:crypto";
 export const sha256 = (bytes) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -79,6 +80,7 @@ export function validatePlan(plan, read) {
     throw new Error("Invalid source commit.");
   if (!Array.isArray(plan.files) || !plan.files.length)
     throw new Error("Release has no files.");
+  if (plan.storage) storageUrl(plan.storage, plan.tag, plan.installer);
   const names = new Set();
   for (const file of plan.files) {
     if (!/^[A-Za-z0-9_.-]+$/.test(file.name) || names.has(file.name))

@@ -49,6 +49,8 @@ type Props = {
   /** Where the render gives way to the drawing, as a fraction of the width. */
   split?: number;
   onSplitChange?: (split: number) => void;
+  /** Room to leave clear at the bottom of the right-hand callouts (px). */
+  reserveRight?: number;
   className?: string;
 };
 
@@ -92,10 +94,9 @@ type Palette = {
   ink: number;
   /** Held buttons, in both halves. */
   accent: number;
-  /** The render side's pencil: hatching and loose strokes, and the outline. */
+  /** The render side's pencil: loose strokes, and the outline. */
   sketch: number;
   outline: number;
-  hatch: number;
   ground: number;
   shadow: number;
   exposure: number;
@@ -116,7 +117,6 @@ const PALETTES: Record<Theme, Palette> = {
     accent: 0x5cc8ff,
     sketch: 0xd5dde5,
     outline: 0x8a96a2,
-    hatch: 0.11,
     ground: 0x14171b,
     shadow: 0.45,
     exposure: 1.05,
@@ -134,7 +134,6 @@ const PALETTES: Record<Theme, Palette> = {
     accent: 0x0a84d6,
     sketch: 0xe4e8ec,
     outline: 0x15171a,
-    hatch: 0.1,
     ground: 0x8d929a,
     shadow: 0.24,
     exposure: 1.12,
@@ -172,25 +171,23 @@ const tone = {
   outline: new THREE.Color(),
 };
 
-/**
- * Pencil hatching over the render, in screen space with a hand's wobble: one set of
- * strokes where light falls on the surface, a cross-hatch where it falls strongest.
- */
-const HATCH_GLSL = /* glsl */ `
-uniform vec3 hatchColor;
-uniform float hatchStrength;
-uniform float hatchScale;
-float hatchLine( vec2 p, vec2 dir, float spacing ) {
-  float v = abs( fract( dot( p, dir ) / spacing ) - 0.5 ) * spacing;
-  return 1.0 - smoothstep( 0.2, 0.8, v );
+/** Smooth 3D value noise, shared by the pencil shaders. */
+const NOISE_GLSL = /* glsl */ `
+float zpHash( vec3 p ) {
+  p = fract( p * 0.3183099 + 0.1 );
+  p *= 17.0;
+  return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) );
 }
-vec3 hatchShade( vec3 color ) {
-  vec2 p = gl_FragCoord.xy / hatchScale;
-  p += vec2( sin( p.y * 0.07 ), sin( p.x * 0.06 ) ) * 1.8;
-  float light = dot( color, vec3( 0.299, 0.587, 0.114 ) );
-  float first = smoothstep( 0.2, 0.32, light ) * hatchLine( p, vec2( 0.7071, 0.7071 ), 5.5 );
-  float second = smoothstep( 0.32, 0.48, light ) * hatchLine( p, vec2( 0.78, -0.62 ), 5.5 );
-  return mix( color, hatchColor, clamp( max( first, second * 0.85 ) * hatchStrength, 0.0, 1.0 ) );
+float zpNoise( vec3 x ) {
+  vec3 i = floor( x );
+  vec3 f = fract( x );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix(
+    mix( mix( zpHash( i ), zpHash( i + vec3( 1, 0, 0 ) ), f.x ),
+         mix( zpHash( i + vec3( 0, 1, 0 ) ), zpHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+    mix( mix( zpHash( i + vec3( 0, 0, 1 ) ), zpHash( i + vec3( 1, 0, 1 ) ), f.x ),
+         mix( zpHash( i + vec3( 0, 1, 1 ) ), zpHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ),
+    f.z );
 }
 `;
 
@@ -242,6 +239,7 @@ const LABEL_GAP = 44;
 const CALLOUTS_MIN_WIDTH = 700;
 
 type Slot = {
+  group?: SVGGElement | null;
   label?: HTMLDivElement | null;
   path?: SVGPathElement | null;
   dot?: SVGCircleElement | null;
@@ -269,6 +267,7 @@ function Scene({
   family = null,
   split = 0.5,
   onSplitChange,
+  reserveRight = 0,
   className,
 }: Props) {
   const { theme } = useTheme();
@@ -276,14 +275,34 @@ function Scene({
   const mount = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const slots = useRef(new Map<CalloutId, Slot>());
+  const resizeRef = useRef<(() => void) | null>(null);
   const slot = (id: CalloutId) => {
     let entry = slots.current.get(id);
     if (!entry) slots.current.set(id, (entry = {}));
     return entry;
   };
   // The render loop reads the latest props from here, so the scene is built once.
-  const live = useRef({ state, muted, light, rumbling, theme, split });
-  live.current = { state, muted, light, rumbling, theme, split };
+  const live = useRef({
+    state,
+    muted,
+    light,
+    rumbling,
+    theme,
+    split,
+    reserveRight,
+  });
+  live.current = {
+    state,
+    muted,
+    light,
+    rumbling,
+    theme,
+    split,
+    reserveRight,
+  };
+
+  // Re-frame when the room the title block needs changes
+  useEffect(() => resizeRef.current?.(), [reserveRight]);
 
   useEffect(() => {
     const element = host.current;
@@ -397,12 +416,36 @@ function Scene({
       const reserved = size.callouts ? 2 * (LABEL_INSET + LABEL_W + 30) : 32;
       const across = Math.max(0.3, (w - reserved) / w);
       const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const distance = Math.max(10.4, 6.1 / (2 * tan * camera.aspect * across));
-      camera.position.set(0, 1.7 * (distance / 10.4), distance);
-      camera.lookAt(0, -0.2, 0);
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
+      let distance = Math.max(10.4, 6.1 / (2 * tan * camera.aspect * across));
+      const place = () => {
+        camera.position.set(0, 1.7 * (distance / 10.4), distance);
+        camera.lookAt(0, -0.2, 0);
+        camera.clearViewOffset();
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+      };
+      place();
+
+      // With the title block over the bottom-right corner, fit the pad (trigger tips to
+      // grip ends) into the band above it, and centre it there.
+      const band = h - (size.callouts ? live.current.reserveRight : 0);
+      if (band < h) {
+        const point = new THREE.Vector3();
+        const rowOf = (y: number, z: number) =>
+          ((1 - point.set(0, y, z).project(camera).y) / 2) * h;
+        let top = rowOf(2.1, 0);
+        let bottom = rowOf(-1.9, 0.4);
+        for (let i = 0; i < 30 && bottom - top > band - 28; i++) {
+          distance += 0.3;
+          place();
+          top = rowOf(2.1, 0);
+          bottom = rowOf(-1.9, 0.4);
+        }
+        camera.setViewOffset(w, h, 0, (top + bottom) / 2 - band / 2, w, h);
+        camera.updateMatrixWorld();
+      }
     };
+    resizeRef.current = resize;
     const observer = new ResizeObserver(resize);
     observer.observe(element);
     resize();
@@ -526,7 +569,8 @@ function Scene({
           item.labelY = Math.max(item.y, next);
           next = item.labelY + LABEL_GAP;
         }
-        let limit = size.h - 26;
+        let limit =
+          size.h - 26 - (side === "right" ? live.current.reserveRight : 0);
         for (let i = sorted.length - 1; i >= 0; i--) {
           sorted[i].labelY = Math.min(sorted[i].labelY, limit);
           limit = sorted[i].labelY - LABEL_GAP;
@@ -538,19 +582,19 @@ function Scene({
         const elbow = side === "left" ? edge + 20 : edge - 20;
         for (const item of column) {
           const entry = slots.current.get(item.id);
-          if (!entry?.label || !entry.path || !entry.dot) continue;
+          if (!entry?.label || !entry.path || !entry.dot || !entry.group)
+            continue;
           const opacity = item.facing ? "1" : "0.35";
           entry.label.style.transform = `translateY(${item.labelY - 18}px)`;
           entry.label.style.opacity = opacity;
+          entry.group.style.opacity = opacity;
           entry.path.setAttribute(
             "d",
             `M${item.x.toFixed(1)} ${item.y.toFixed(1)} L${elbow} ${item.labelY.toFixed(1)} L${edge} ${item.labelY.toFixed(1)}`,
           );
-          entry.path.style.opacity = opacity;
           entry.path.style.strokeDasharray = item.facing ? "" : "3 3";
           entry.dot.setAttribute("cx", item.x.toFixed(1));
           entry.dot.setAttribute("cy", item.y.toFixed(1));
-          entry.dot.style.opacity = opacity;
         }
       }
     };
@@ -634,14 +678,23 @@ function Scene({
       const audible =
         document.visibilityState === "visible" && document.hasFocus();
 
-      // Buttons snap in and light up, with a click
+      // Buttons snap in on a stiff spring (a touch of bounce), take the accent outright
+      // and ping a ring as they go down
       const held = new Set(isMuted ? [] : (input?.buttons ?? []));
-      const snapDown = 1 - Math.exp(-dt * 48);
-      const snapUp = 1 - Math.exp(-dt * 30);
+      const substeps = Math.max(1, Math.ceil(dt * 240));
+      const step = dt / substeps;
       for (const [button, part] of parts.buttons) {
         const on = held.has(button);
-        part.amount += ((on ? 1 : 0) - part.amount) * (on ? snapDown : snapUp);
+        if (on && heard && !heard.has(button)) part.pingAge = 0;
+        let velocity = part.velocity ?? 0;
+        for (let i = 0; i < substeps; i++) {
+          velocity +=
+            (SPRING * ((on ? 1 : 0) - part.amount) - DAMPING * velocity) * step;
+          part.amount += velocity * step;
+        }
+        part.velocity = velocity;
         applyPress(part, part.amount);
+        runPing(part, dt);
       }
       // Every button has its own click going down; anything coming up, a light tick
       if (heard && audible) {
@@ -660,7 +713,7 @@ function Scene({
 
       // Sticks tilt toward their direction, ticking as they're pushed out or swept
       // round the gate
-      const follow = 1 - Math.exp(-dt * 30);
+      const follow = 1 - Math.exp(-dt * 45);
       for (const [side, stick] of Object.entries(parts.sticks)) {
         const value = side === "left" ? input?.leftStick : input?.rightStick;
         const tx = isMuted ? 0 : (value?.x ?? 0);
@@ -668,9 +721,18 @@ function Scene({
         stick.rotation.y += (tx * 0.4 - stick.rotation.y) * follow;
         stick.rotation.x += (-ty * 0.4 - stick.rotation.x) * follow;
         const reach = Math.hypot(tx, ty);
+        // The direction arc: points where the stick's pushed, grows with how far
+        const gauge = parts.gauges[side as "left" | "right"];
+        const shown = Math.min(1, Math.max(0, (reach - 0.1) / 0.5));
+        gauge.material.color.copy(tone.accent);
+        gauge.material.opacity +=
+          (shown - gauge.material.opacity) * (1 - Math.exp(-dt * 40));
+        if (reach > 0.05) gauge.arc.rotation.z = Math.atan2(ty, tx);
+        gauge.arc.scale.setScalar(0.92 + 0.12 * Math.min(1, reach));
+        // Ticks as it's pushed out, and every 30° as it sweeps round the gate
         const ring = reach >= 0.95 ? 2 : reach >= 0.5 ? 1 : 0;
         const octant = ring
-          ? (Math.round(Math.atan2(ty, tx) / (Math.PI / 4)) + 8) % 8
+          ? (Math.round(Math.atan2(ty, tx) / (Math.PI / 6)) + 12) % 12
           : -1;
         const last = gate[side as "left" | "right"];
         if (
@@ -690,16 +752,20 @@ function Scene({
           : side === "left"
             ? (input?.leftTrigger ?? 0)
             : (input?.rightTrigger ?? 0);
-        const step = value >= 0.98 ? 11 : Math.floor(value * 10);
+        const notch = value >= 0.98 ? 11 : Math.floor(value * 10);
         const last = notches[side as "left" | "right"];
-        if (audible && last !== null && step !== last) {
-          if (step === 11) playSound("detent");
-          else playSound("ratchet", value);
+        if (last !== null && notch !== last) {
+          // The end of the pull pings, like a press
+          if (notch === 11) trigger.pingAge = 0;
+          if (audible)
+            if (notch === 11) playSound("detent");
+            else playSound("ratchet", value);
         }
-        notches[side as "left" | "right"] = step;
+        notches[side as "left" | "right"] = notch;
         trigger.amount += (value - trigger.amount) * pull;
         trigger.pivot.rotation.x = trigger.amount * 0.45;
         applyPress(trigger, trigger.amount);
+        runPing(trigger, dt);
       }
 
       placeSplit(fraction);
@@ -723,6 +789,9 @@ function Scene({
   }, []);
 
   const callouts = describeCallouts(state, light, family, muted);
+  // Leader lines stay out of the drawing until a part is in use, or its label is
+  // pointed at; otherwise each part just keeps a small dot
+  const [hovered, setHovered] = useState<CalloutId | null>(null);
 
   return (
     <div
@@ -747,36 +816,52 @@ function Scene({
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
       >
         <svg className="absolute inset-0 size-full overflow-visible">
-          {callouts.map((item) => (
-            <g
-              key={item.id}
-              className={cn(
-                "transition-colors duration-150",
-                item.active ? "text-primary" : "text-foreground/20",
-              )}
-            >
-              <path
+          {callouts.map((item) => {
+            const shown = item.active || hovered === item.id;
+            return (
+              <g
+                key={item.id}
                 ref={(el) => {
-                  slot(item.id).path = el;
+                  slot(item.id).group = el;
                 }}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1"
-              />
-              <circle
-                ref={(el) => {
-                  slot(item.id).dot = el;
-                }}
-                r="2"
-                fill="currentColor"
-              />
-            </g>
-          ))}
+                className={cn(
+                  "transition-colors duration-150",
+                  item.active ? "text-primary" : "text-foreground/55",
+                )}
+              >
+                <path
+                  ref={(el) => {
+                    slot(item.id).path = el;
+                  }}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  className={cn(
+                    "transition-opacity duration-150",
+                    shown ? "opacity-100" : "opacity-0",
+                  )}
+                />
+                <circle
+                  ref={(el) => {
+                    slot(item.id).dot = el;
+                  }}
+                  r={shown ? 2.5 : 1.6}
+                  fill="currentColor"
+                  className={shown ? "opacity-100" : "opacity-50"}
+                />
+              </g>
+            );
+          })}
         </svg>
         {callouts.map((item) => (
           <CalloutLabel
             key={item.id}
             item={item}
+            onHover={(on) =>
+              setHovered((current) =>
+                on ? item.id : current === item.id ? null : current,
+              )
+            }
             labelRef={(el) => {
               slot(item.id).label = el;
             }}
@@ -790,14 +875,18 @@ function Scene({
 function CalloutLabel({
   item,
   labelRef,
+  onHover,
 }: {
   item: Callout;
   labelRef: (element: HTMLDivElement | null) => void;
+  onHover: (on: boolean) => void;
 }) {
   return (
     <div
       ref={labelRef}
-      className="absolute top-0 transition-opacity duration-200"
+      onPointerEnter={() => onHover(true)}
+      onPointerLeave={() => onHover(false)}
+      className="pointer-events-auto absolute top-0 transition-opacity duration-200"
       style={{ width: LABEL_W, [item.side]: LABEL_INSET }}
     >
       <div
@@ -1011,7 +1100,7 @@ function SplitHandle({
         style={{ left: `${split * 100}%` }}
       >
         <div className="absolute inset-y-4 left-0 w-px bg-[linear-gradient(to_bottom,transparent,color-mix(in_oklch,var(--foreground)_24%,transparent)_18%,color-mix(in_oklch,var(--foreground)_24%,transparent)_82%,transparent)]" />
-        <div className="absolute bottom-3 left-0 flex -translate-x-1/2 items-center gap-2.5">
+        <div className="absolute top-2 left-0 flex -translate-x-1/2 items-center gap-2.5">
           <span className="w-16 text-right font-hud text-[9px] font-semibold tracking-[0.22em] text-muted-foreground uppercase">
             Render
           </span>
@@ -1055,9 +1144,8 @@ type Tintable = { color: THREE.Color };
 type Kit = ReturnType<typeof makeKit>;
 
 /**
- * Each part is drawn twice. On the render side: a matte solid with light hatching where
- * the light falls, a sketched outline and wobbly hand-drawn creases, like a white pencil
- * drawing over a render. On the drawing side: a paper fill (so lines behind it hide) with
+ * Each part is drawn twice. On the render side: a matte solid with a pencil outline and
+ * pencil creases over it, like a white pencil drawing over a render. On the drawing side: a paper fill (so lines behind it hide) with
  * a clean ink outline round its silhouette and its creases.
  */
 function makeKit(track: Track) {
@@ -1071,16 +1159,11 @@ function makeKit(track: Track) {
   const outlines: Tintable[] = [];
   const marks: THREE.LineBasicMaterial[] = [];
   const glows: THREE.SpriteMaterial[] = [];
-  // Shared by every hatched surface, so a theme change is one write
-  const hatch = {
-    hatchColor: { value: new THREE.Color() },
-    hatchStrength: { value: 0 },
-    hatchScale: { value: Math.min(window.devicePixelRatio, 2) },
-  };
 
   function lineMaterial(
     opacity: number,
     side: "drawing" | "render" = "drawing",
+    offset = 0,
   ) {
     const material = track(
       new THREE.LineBasicMaterial({
@@ -1091,11 +1174,41 @@ function makeKit(track: Track) {
         toneMapped: false,
       }),
     );
+    if (side === "render") pencil(material, offset);
     (side === "drawing" ? inks : sketches).push(material);
     return material;
   }
 
-  /** An outline: the back faces, pushed out along the normals. */
+  /**
+   * A pencil line: grain along its length where the lead skips, and nudged a fraction of
+   * a pixel on screen so a second pass doubles it like a retraced stroke.
+   */
+  function pencil(material: THREE.LineBasicMaterial, offset: number) {
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.strokeOffset = {
+        value: new THREE.Vector2(offset, -offset * 0.7),
+      };
+      shader.vertexShader =
+        "uniform vec2 strokeOffset;\nvarying vec3 vStroke;\n" +
+        shader.vertexShader.replace(
+          "#include <project_vertex>",
+          "#include <project_vertex>\n\tvStroke = position;\n\tgl_Position.xy += strokeOffset * gl_Position.w;",
+        );
+      shader.fragmentShader =
+        `${NOISE_GLSL}\nvarying vec3 vStroke;\n` +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          "#include <opaque_fragment>\n\tgl_FragColor.a *= 0.3 + 0.7 * smoothstep( 0.28, 0.68, zpNoise( vStroke * 48.0 ) );",
+        );
+    };
+    material.customProgramCacheKey = () => "zeropad-pencil";
+  }
+
+  /**
+   * An outline: the back faces, pushed out along the normals. Its weight swells and
+   * thins along the edge like a pen under changing pressure (fixed to the part, so it
+   * holds still as it turns); on the render side the pencil also skips here and there.
+   */
   function hullMaterial(width: number, side: "drawing" | "render") {
     const material = track(
       new THREE.MeshBasicMaterial({
@@ -1104,43 +1217,45 @@ function makeKit(track: Track) {
         toneMapped: false,
       }),
     );
+    const [thin, thick] = side === "drawing" ? [0.7, 1.25] : [0.3, 1.6];
     material.onBeforeCompile = (shader) => {
       shader.uniforms.hullWidth = { value: width };
       shader.vertexShader =
-        "uniform float hullWidth;\n" +
+        `uniform float hullWidth;\nvarying vec3 vHull;\n${NOISE_GLSL}\n` +
         shader.vertexShader.replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\n\ttransformed += normalize( normal ) * hullWidth;",
+          `#include <begin_vertex>
+\tfloat pressure = mix( ${thin.toFixed(2)}, ${thick.toFixed(2)}, zpNoise( position * 5.0 ) );
+\ttransformed += normalize( normal ) * hullWidth * pressure;
+\tvHull = position;`,
         );
+      if (side === "render")
+        shader.fragmentShader =
+          `varying vec3 vHull;\n${NOISE_GLSL}\n` +
+          shader.fragmentShader.replace(
+            "void main() {",
+            "void main() {\n\tif ( zpNoise( vHull * 26.0 ) < 0.2 ) discard;",
+          );
     };
-    material.customProgramCacheKey = () => "zeropad-hull";
+    material.customProgramCacheKey = () => `zeropad-hull-${side}`;
     (side === "drawing" ? inks : outlines).push(material);
     return material;
   }
 
-  /** Two loose, slightly different strokes over a set of segments. */
+  /** A line in pencil: two passes over the same path, the second a touch off. */
   function sketch(
     parent: THREE.Object3D,
     points: THREE.Vector3[],
     opacity: number,
-    wobble = 0.012,
   ) {
+    const geometry = track(new THREE.BufferGeometry().setFromPoints(points));
     const strokes: Tintable[] = [];
-    for (const [seed, fade] of [
-      [1.3, 1],
-      [4.1, 0.55],
+    for (const [offset, fade] of [
+      [0, 1],
+      [0.0016, 0.45],
     ]) {
-      const material = lineMaterial(opacity * fade, "render");
-      parent.add(
-        new THREE.LineSegments(
-          track(
-            new THREE.BufferGeometry().setFromPoints(
-              jitter(points, seed, wobble),
-            ),
-          ),
-          material,
-        ),
-      );
+      const material = lineMaterial(opacity * fade, "render", offset);
+      parent.add(new THREE.LineSegments(geometry, material));
       strokes.push(material);
     }
     return strokes;
@@ -1152,7 +1267,7 @@ function makeKit(track: Track) {
     keepRight,
     glows,
 
-    /** A part: hatched solid, sketch outline and creases, paper fill, ink lines. */
+    /** A part: matte solid, sketch outline and creases, paper fill, ink lines. */
     solid(
       geometry: THREE.BufferGeometry,
       role: Role,
@@ -1173,16 +1288,6 @@ function makeKit(track: Track) {
           clippingPlanes: [keepLeft],
         }),
       );
-      solid.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, hatch);
-        shader.fragmentShader = shader.fragmentShader
-          .replace("void main() {", `${HATCH_GLSL}\nvoid main() {`)
-          .replace(
-            "#include <dithering_fragment>",
-            "#include <dithering_fragment>\n\tgl_FragColor.rgb = hatchShade( gl_FragColor.rgb );",
-          );
-      };
-      solid.customProgramCacheKey = () => "zeropad-hatch";
       solids.push({ material: solid, role });
       const solidMesh = new THREE.Mesh(geometry, solid);
       solidMesh.castShadow = true;
@@ -1214,7 +1319,7 @@ function makeKit(track: Track) {
         const material = lineMaterial(0.9);
         group.add(new THREE.LineSegments(creases, material));
         lines.push(material);
-        sketched.push(...sketch(group, pointsOf(creases), 0.5, 0.006));
+        sketched.push(...sketch(group, pointsOf(creases), 0.5));
       }
       return {
         group,
@@ -1299,9 +1404,8 @@ function makeKit(track: Track) {
       for (const { material, role } of solids) {
         const base = role === "body" ? 0xffffff : palette[role];
         material.color.setHex(base).lerp(grey, muted ? 0.6 : 0);
+        material.userData.base = material.color.clone();
       }
-      hatch.hatchColor.value.setHex(palette.sketch);
-      hatch.hatchStrength.value = muted ? 0 : palette.hatch;
       for (const material of fills) material.color.copy(paper);
       for (const material of inks) material.color.copy(tone.ink);
       for (const material of sketches) material.color.copy(tone.sketch);
@@ -1327,8 +1431,13 @@ type Pressable = {
   sketches: Tintable[];
   outlines: Tintable[];
   marks: THREE.LineBasicMaterial[];
-  glow: THREE.Sprite | null;
+  /** A crisp ring that pings out from the part when it's pressed. */
+  glow: Ping | null;
   glowSize: number;
+  /** Seconds since the last press (the ping's clock). */
+  pingAge?: number;
+  /** For the press spring. */
+  velocity?: number;
   baseZ: number;
   /** How far it sinks in (model units). */
   depth: number;
@@ -1338,26 +1447,52 @@ type Pressable = {
   amount: number;
 };
 
+type Ping = THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+const WHITE = new THREE.Color(0xffffff);
+/** The press spring: stiff, a little under-damped, so a press lands with a snap. */
+const SPRING = 1700;
+const DAMPING = 2 * Math.sqrt(SPRING) * 0.52;
+
+/**
+ * A press, sharp rather than soft: the part sinks (overshooting a touch, it's on a
+ * spring), takes the accent colour outright, and its lines and marks go accent and white.
+ */
 function applyPress(part: Pressable, amount: number) {
+  const a = Math.min(1, Math.max(0, amount));
   if (part.depth) part.group.position.z = part.baseZ - part.depth * amount;
   if (part.pressY !== undefined)
     part.group.position.y = (part.baseY ?? 0) - part.pressY * amount;
-  for (const surface of part.solids)
-    surface.emissive.copy(tone.accent).multiplyScalar(amount * 0.55);
-  for (const paper of part.fills)
-    paper.color.copy(tone.paper).lerp(tone.accent, amount * 0.22);
-  for (const ink of part.inks)
-    ink.color.copy(tone.ink).lerp(tone.accent, amount);
-  for (const line of part.sketches)
-    line.color.copy(tone.sketch).lerp(tone.accent, amount);
-  for (const line of part.outlines)
-    line.color.copy(tone.outline).lerp(tone.accent, amount);
-  for (const mark of part.marks)
-    mark.color.copy(tone.symbol).lerp(tone.accent, amount);
-  if (part.glow) {
-    part.glow.material.opacity = amount * 0.55;
-    part.glow.scale.setScalar(part.glowSize * (0.85 + amount * 0.3));
+  for (const surface of part.solids) {
+    surface.color
+      .copy((surface.userData.base as THREE.Color | undefined) ?? WHITE)
+      .lerp(tone.accent, a * 0.85);
+    surface.emissive.copy(tone.accent).multiplyScalar(a * 0.3);
   }
+  for (const paper of part.fills)
+    paper.color.copy(tone.paper).lerp(tone.accent, a * 0.5);
+  for (const ink of part.inks) ink.color.copy(tone.ink).lerp(tone.accent, a);
+  for (const line of part.sketches)
+    line.color.copy(tone.sketch).lerp(tone.accent, a);
+  for (const line of part.outlines)
+    line.color.copy(tone.outline).lerp(tone.accent, a);
+  for (const mark of part.marks) mark.color.copy(tone.symbol).lerp(WHITE, a);
+}
+
+/** Run a part's ping ring: out and gone in a third of a second. */
+function runPing(part: Pressable, dt: number) {
+  if (!part.glow) return;
+  part.pingAge = (part.pingAge ?? Infinity) + dt;
+  const t = part.pingAge / 0.34;
+  const material = part.glow.material;
+  if (t >= 1) {
+    material.opacity = 0;
+    return;
+  }
+  material.color.copy(tone.accent);
+  material.opacity = (1 - t) ** 1.6;
+  part.glow.scale.setScalar(
+    part.glowSize * 0.34 * (1 + 1.5 * (1 - (1 - t) ** 3)),
+  );
 }
 
 type Anchor = { position: THREE.Vector3; normal: THREE.Vector3 };
@@ -1581,6 +1716,35 @@ function buildController(
     return sprite;
   }
 
+  // A unit circle, shared by every ping ring
+  const ringGeometry = track(
+    new THREE.BufferGeometry().setFromPoints(
+      Array.from({ length: 72 }, (_, i) => {
+        const a = (i / 72) * Math.PI * 2;
+        return new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+      }),
+    ),
+  );
+  function pingRing(x: number, y: number, z: number, size: number): Ping {
+    const ring = new THREE.LineLoop(
+      ringGeometry,
+      track(
+        new THREE.LineBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthTest: false,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      ),
+    );
+    ring.position.set(x, y, z);
+    ring.scale.setScalar(size * 0.34);
+    ring.renderOrder = 10;
+    model.add(ring);
+    return ring;
+  }
+
   // Everything you can press
   const buttons = new Map<ControllerButton, Pressable>();
   type Built = ReturnType<Kit["solid"]>;
@@ -1605,8 +1769,7 @@ function buildController(
     group.position.set(x, y, z);
     group.rotation.z = rotation;
     model.add(group);
-    const glow = glowSprite(x, y, z + 0.12, glowSize, PALETTES.dark.accent);
-    model.add(glow);
+    const glow = pingRing(x, y, z + 0.1, glowSize);
     const part: Pressable = {
       group,
       solids: parts.flatMap((p) => p.solids),
@@ -1777,18 +1940,8 @@ function buildController(
     sketches: [],
     outlines: [],
     marks: [],
-    glow: (() => {
-      const sprite = glowSprite(
-        0,
-        toY(130),
-        frontZ(320, 130) + 0.2,
-        2,
-        PALETTES.dark.accent,
-      );
-      model.add(sprite);
-      return sprite;
-    })(),
-    glowSize: 2,
+    glow: pingRing(0, toY(128), frontZ(320, 128) + 0.04, 2.6),
+    glowSize: 2.6,
     baseZ: 0,
     depth: 0.02,
     amount: 0,
@@ -1864,8 +2017,7 @@ function buildController(
     housing.group.position.set(0, -0.07, -0.09);
     shoulder.add(housing.group);
     model.add(shoulder);
-    const glow = glowSprite(toX(sx), toY(48), -0.1, 1.1, PALETTES.dark.accent);
-    model.add(glow);
+    const glow = pingRing(toX(sx), toY(52), -0.1, 1.1);
     triggers[side] = {
       pivot,
       group: blade.group,
@@ -1885,6 +2037,12 @@ function buildController(
 
   // Sticks: a dark recess, and a dished cap on a short shaft that tilts
   const sticks: Record<"left" | "right", THREE.Group> = {} as never;
+  // Round each stick, an arc pointing where it's pushed, longer and brighter the
+  // further it goes
+  const gauges: Record<
+    "left" | "right",
+    { arc: THREE.Group; material: THREE.LineBasicMaterial }
+  > = {} as never;
   for (const [side, button, sx] of [
     ["left", "leftStick", 240],
     ["right", "rightStick", 400],
@@ -1946,6 +2104,37 @@ function buildController(
     tiltGroup.add(part.group);
     part.glow?.position.set(toX(sx), toY(256), z + 0.4);
     sticks[side] = tiltGroup;
+
+    const material = track(
+      new THREE.LineBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    const arc = new THREE.Group();
+    for (const radius of [0.43, 0.45, 0.47])
+      arc.add(
+        new THREE.Line(
+          track(
+            new THREE.BufferGeometry().setFromPoints(
+              Array.from({ length: 25 }, (_, i) => {
+                const a = ((i / 24 - 0.5) * Math.PI) / 3.2;
+                return new THREE.Vector3(
+                  Math.cos(a) * radius,
+                  Math.sin(a) * radius,
+                  0,
+                );
+              }),
+            ),
+          ),
+          material,
+        ),
+      );
+    arc.position.set(toX(sx), toY(256), z + 0.02);
+    model.add(arc);
+    gauges[side] = { arc, material };
   }
 
   const anchor = (x: number, y: number, z: number, normal = FRONT): Anchor => ({
@@ -1968,6 +2157,7 @@ function buildController(
   return {
     buttons,
     sticks,
+    gauges,
     triggers,
     lightbars,
     lightGlows,
@@ -2326,21 +2516,6 @@ function insetRing(outline: THREE.Vector2[], inset: number) {
     if (keep[i] && keep[next]) points.push(p, ring[next]);
   });
   return points;
-}
-
-/**
- * The same segments, wavering a little as a hand would, continuously along each line
- * and differently for each seed.
- */
-function jitter(points: THREE.Vector3[], seed: number, amount: number) {
-  return points.map(
-    (p) =>
-      new THREE.Vector3(
-        p.x + Math.sin(p.y * 41 + p.z * 17 + seed) * amount,
-        p.y + Math.sin(p.x * 37 + p.z * 23 + seed * 1.7) * amount,
-        p.z + Math.sin(p.x * 29 + p.y * 31 + seed * 2.3) * amount * 0.5,
-      ),
-  );
 }
 
 function pointsOf(geometry: THREE.BufferGeometry) {

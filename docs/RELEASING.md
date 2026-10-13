@@ -1,138 +1,110 @@
-# Releasing ZeroPad and delivering updates
+# Releasing ZeroPad
 
-ZeroPad uses Forgejo release attachments and Tauri's official updater.
-The app's **About ZeroPad → Updates** panel checks only when requested, shows
-release notes, downloads with progress, and verifies the installer signature.
-Installing is a separate confirmed action. Xbox output and vibration stop before
-setup; the app restarts with Xbox mode off. Saved profiles are preserved.
+Source and release notes live on Forgejo. Versioned Windows downloads live in the
+dedicated Cloudflare R2 bucket **zeropad-releases**, served over HTTPS at
+**downloads.checkpointzero.net/zeropad**.
 
-The first installer containing this updater must be installed manually. Old
-ZeroPad 0.2.0 builds cannot discover an updater they do not contain.
+## One-time setup
 
-## Trust and channel
+Keep the existing updater signing key. Installed apps trust its public key;
+changing it breaks updates. The encrypted local key and Windows-protected password
+are in `%USERPROFILE%/.zeropad`. Back up the encrypted key and its password securely;
+the protected XML alone is not portable.
 
-[release.config.json](../release.config.json) defines the repository, platform,
-and channel. Alpha builds accept only published `vX.Y.Z-alpha.N` prereleases.
-Stable builds accept only published `vX.Y.Z` releases. Drafts and other channels
-are ignored. Release selection uses version ordering, not upload timestamps.
+Local publishing uses the existing Wrangler Cloudflare login (`wrangler whoami`).
+The release uploader needs access to this bucket; no storage credentials are
+bundled in the app or uploaded with artifacts.
+For a Windows release runner, install Wrangler and configure
+`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`,
+`TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and a
+repository-restricted `ZEROPAD_FORGE_TOKEN`. Restrict runner access to maintainers.
+The workflow only stages drafts; publication is a separate command.
 
-Windows installers use a numeric application version. **Increase that version
-for every release**, including alpha rebuilds: 0.2.2 alpha 1 → 0.2.3 alpha 1.
-Changing only `alpha.N` cannot update an installed app with the same numeric
-version. Update package.json, package-lock.json, src-tauri/tauri.conf.json,
-src-tauri/Cargo.toml, and Cargo.lock together.
+The bucket and HTTPS custom domain are provisioned. Keep r2.dev disabled.
+Public objects must contain only release artifacts. Never upload keys, environment
+files, controller data, or personal logs.
 
-The public verification key is embedded in tauri.conf.json. Installer signatures
-also bind the application version, so a manifest cannot relabel an older signed
-installer as a newer version. HTTPS is required; there are no app access tokens.
-Only release links inside this repository are accepted.
+## Prepare
 
-Update signing and Windows **Authenticode** signing are separate. The current
-app and installer still lack Authenticode signing. Update signatures do not
-remove SmartScreen prompts. ViGEmBus remains the retired output dependency.
-
-## Signing key
-
-An encrypted updater signing key was generated outside the repository at
-`%USERPROFILE%/.zeropad/updater.key`. Its password is protected for this Windows
-account in `updater-password.xml`, with restricted folder access. Only the public
-key is committed. Load the key into the current PowerShell session:
+Increment the numeric version in package.json, package-lock.json,
+src-tauri/tauri.conf.json, src-tauri/Cargo.toml, and Cargo.lock.
+Even another alpha must have a larger numeric version. Write release notes
+in `docs/releases/<tag>.md`, run the [developer checks](DEVELOPMENT.md),
+and commit the intended source. Preserve the current signing key.
 
 ```powershell
+git tag -a v0.2.3-alpha.1 -m "ZeroPad 0.2.3 alpha 1"
+git push origin HEAD v0.2.3-alpha.1
 . ./scripts/use-local-signing.ps1
+npm run release:prepare -- --tag v0.2.3-alpha.1 --notes docs/releases/v0.2.3-alpha.1.md
 ```
 
-Back up the encrypted private key **and its password** in a secure password
-manager / offline backup before distributing an updater-enabled installer.
-Windows-protected password XML alone is not a portable backup. Do not rotate or
-regenerate this key after distribution: installed apps trust the original key.
-Never paste signing keys or passwords into source, issues, logs, or release notes.
+Preparation requires a clean tree and a tag matching HEAD. It builds the full
+offline installer and version-bound updater signature, then writes checksums,
+BUILD.json, release notes, testing instructions, update.json, and a local upload
+plan under `releases/<tag>`. Existing release folders are not replaced.
 
-For another build machine, set `TAURI_SIGNING_PRIVATE_KEY` and
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` from your secret store. For the Forgejo
-release workflow, configure those same secrets plus `ZEROPAD_FORGE_TOKEN`
-with a repository-restricted release upload token (`write:repository`).
-Keep the runner and release tags restricted to maintainers.
-
-A local upload token named **ZeroPad local release uploads 2026-10-12** was
-provisioned with only `write:repository` access to `coldweather/zeropad`.
-Its value is protected for this Windows account at
-`%USERPROFILE%/.zeropad/forge-release-token.xml`. Load it without printing it:
+## Stage and verify
 
 ```powershell
 . ./scripts/use-local-release.ps1
+npm run release:stage -- --folder releases/v0.2.3-alpha.1
 ```
 
-This credential is not bundled in the app. Manage or revoke it in Forgejo's
-account token settings. The Windows-protected XML is local to this account.
+Staging creates a Forgejo draft, uploads immutable versioned artifacts to R2,
+and downloads them anonymously to verify SHA-256 checksums. A mismatching existing
+object stops publication; it is never overwritten. Matching objects can resume.
 
-## Prepare a release
+The installer is an external Forgejo attachment pointing at Cloudflare.
+Small update metadata and checksum attachments remain on Forgejo as well.
+**update.json keeps the repository installer URL** so older updater-enabled builds
+continue to accept it. Forgejo redirects that request to the R2 file; the installer
+bytes come from Cloudflare. Do not replace this with a direct R2 URL without
+accounting for older clients' URL validation.
 
-Write reviewed notes in `docs/releases/<tag>.md`, commit the intended source,
-and run the README checks plus `npm run test:release`. Use the
-[hardware checklist](TESTING.md) and [release assessment](RELEASE-READINESS.md).
+Test the exact installer, native startup, profiles, and Xbox output.
+Run a real older-version update download, verify its signature, then exercise
+installation and restart. Record results and limits in [verification](verification.md).
+A clean Windows PC, driver acceptance/decline, and more hardware still need
+independent testing; local tests do not establish that coverage.
 
-After committing and verifying a clean tree:
+## Publish
+
+After testing the exact package:
 
 ```powershell
-git tag -a v0.2.2-alpha.1 -m "ZeroPad 0.2.2 alpha 1"
-git push origin v0.2.2-alpha.1
-. ./scripts/use-local-signing.ps1
-npm run release:prepare -- --tag v0.2.2-alpha.1 --notes docs/releases/v0.2.2-alpha.1.md
+npm run release:publish -- --folder releases/v0.2.3-alpha.1 --confirm-tested
 ```
 
-Preparation checks version agreement, the tag's source commit, clean source,
-signing configuration, and version-bound signatures. It builds the complete
-offline Windows x64 installer with WebView2, ViGEmBus's explicit wizard, and
-dependency notices.
+The publisher re-verifies artifacts before making the draft public, then checks
+anonymous release and manifest access. Published releases cannot be replaced.
+The app only considers published releases matching its alpha/stable channel and
+selects the highest version. It rejects drafts and reused numeric versions.
 
-Files appear under `releases/<tag>/`: setup, its .sig, update.json, BUILD.json,
-release notes, testing guide, SHA256SUMS.txt, and a local release-plan.json.
-The plan records every upload checksum. Existing folders are not overwritten.
+Update README's download link and version for each release. Website buttons read
+the published Forgejo release API and accept only official download hosts.
+The versioned link is permanent; avoid a mutable installer under a "latest" key.
+If a bad release is discovered, withdraw it and publish a higher corrected version;
+do not silently replace its bytes.
 
-## Stage, test, then publish
+## Signing and installation
 
-Set `ZEROPAD_FORGE_TOKEN` in your shell from a secure secret store. Never put it
-in a command-line URL or commit it.
+Tauri verifies the installer payload and signed version before offering installation.
+Installation requires separate user confirmation. Xbox output and rumble stop
+before setup; profiles are preserved and output remains off after restart.
+
+Updater signatures are separate from Windows Authenticode. The current alpha
+is not Authenticode signed and may show SmartScreen warnings. ViGEmBus is retired
+and its separate administrator-approved wizard remains explicit.
+
+To verify an older installed build against a published newer release:
 
 ```powershell
-npm run release:stage -- --folder releases/v0.2.2-alpha.1
+$env:ZEROPAD_SMOKE_EXECUTABLE = 'C:\path\to\older\zeropad.exe'
+$env:ZEROPAD_SMOKE_PREVIOUS = '1'
+node scripts/native-smoke.mjs --download
 ```
 
-This verifies local checksums and provenance against the pushed tag, rejects
-reused numeric versions, and creates a **draft** with release attachments.
-An interrupted upload can resume if existing draft files match exactly.
-Published assets are never replaced.
-
-Download and test this exact installer on Windows: fresh installation,
-upgrade with saved profiles, decline/accept driver setup, input and Xbox output.
-Before advertising automatic updates, also test a genuinely newer signed build
-through the installed updater, including an interrupted download, invalid
-signature rejection, active output shutdown, and setup failure.
-
-After recording those results and reviewing the draft:
-
-```powershell
-npm run release:publish -- --folder releases/v0.2.2-alpha.1 --confirm-tested
-```
-
-This explicit command publishes the completed draft and checks anonymous release
-and manifest access. It does not modify the tag or silently overwrite a release.
-The in-app updater can then discover it.
-
-Website downloads can link to the versioned release installer and checksum
-attachments. Release publication is separate from committing or pushing code.
-
-## What has been verified
-
-Source checks, updater UI consent/error recovery, preview isolation, release
-provenance/checksum validation, draft staging/resume guards with mocked API responses,
-channel selection, trusted URL validation, and signed fixture integrity are
-automated. Live anonymous Forgejo API access and the new HTTPS hostname were
-checked on 2026-10-12. The real 0.2.2 installer signature and version were verified,
-its full hosted download matched the checksum, and live draft restaging verified
-all seven attachments. Native Windows startup and the anonymous update check passed.
-The 0.2.2 release remains a draft.
-
-A remote Windows runner and a complete two-version Windows update exercise are
-still required before claiming distribution validation.
+This downloads through the real native updater and verifies its signature. It
+opens and cancels the install confirmation; actual installation/restart must be
+exercised separately. Clear those two environment variables afterwards.

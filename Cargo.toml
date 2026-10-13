@@ -2,6 +2,13 @@
 members = ["crates/zeropad-core", "src-tauri"]
 resolver = "2"
 
+# Keep the desktop app's development artifacts small on constrained disks.
+# Dependencies retain their defaults; release builds are configured separately.
+[profile.dev.package.zeropad]
+debug = 0
+strip = "debuginfo"
+incremental = false
+
 [profile.release]
 codegen-units = 1
 lto = true

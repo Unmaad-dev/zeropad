@@ -118,6 +118,7 @@ try {
     })
     .screenshot({ path: "docs/screenshots/readme-feedback.png" });
   await page.setViewportSize({ width: 1440, height: 1080 });
+  await page.getByRole("button", { name: "Xbox mode help" }).click();
   await page
     .getByRole("button", { name: "Edit active profile", exact: true })
     .click();

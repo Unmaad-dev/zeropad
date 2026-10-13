@@ -1,3 +1,4 @@
+import { uploadR2, storageUrl } from "./lib/r2-release.mjs";
 import fs from "node:fs";
 import { verifyAsset } from "./lib/download-asset.mjs";
 import path from "node:path";
@@ -10,6 +11,7 @@ export async function publishRelease({
   publish = false,
   confirmed = false,
   request = fetch,
+  uploadStorage = uploadR2,
   onProgress = () => {},
 }) {
   const plan = JSON.parse(
@@ -80,22 +82,49 @@ export async function publishRelease({
         prerelease: plan.channel !== "stable",
       }),
     });
+  // Verify public Cloudflare bytes before attaching or publishing any download.
+  if (plan.storage) {
+    for (const file of plan.files)
+      await uploadStorage({
+        storage: plan.storage,
+        tag: plan.tag,
+        file,
+        folder,
+        request,
+        onProgress,
+      });
+  }
   const assets = await call("/releases/" + release.id + "/assets");
   for (const file of plan.files) {
+    const external = plan.storage && file.name === plan.installer;
+    const cloudUrl = external
+      ? storageUrl(plan.storage, plan.tag, file.name)
+      : null;
     const existing = assets.find((a) => a.name === file.name);
     if (existing) {
       const assetUrl = new URL(existing.browser_download_url);
       if (
-        assetUrl.origin !== repo.origin ||
+        (external
+          ? assetUrl.href !== cloudUrl
+          : assetUrl.origin !== repo.origin) ||
         assetUrl.username ||
         assetUrl.password
       )
         throw new Error("Untrusted draft asset URL.");
       onProgress("Verifying draft attachment: " + file.name);
-      if (!(await verifyAsset(assetUrl, headers, file.sha256, request)))
+      if (
+        !(await verifyAsset(
+          assetUrl,
+          external ? {} : headers,
+          file.sha256,
+          request,
+        ))
+      )
         throw new Error("Draft asset differs: " + file.name);
       continue;
     }
+    const externalBody = external ? new FormData() : null;
+    if (externalBody) externalBody.set("external_url", cloudUrl);
     const result = await call(
       "/releases/" +
         release.id +
@@ -103,12 +132,36 @@ export async function publishRelease({
         encodeURIComponent(file.name),
       {
         method: "POST",
-        headers: { "Content-Type": "application/octet-stream" },
-        body: read(file.name),
+        ...(external
+          ? {}
+          : { headers: { "Content-Type": "application/octet-stream" } }),
+        body: externalBody || read(file.name),
       },
     );
     if (result.name !== file.name)
       throw new Error("Uploaded asset name does not match.");
+    if (external && result.browser_download_url !== cloudUrl)
+      throw new Error(
+        "External attachment does not point to the verified Cloudflare artifact.",
+      );
+    if (result.browser_download_url) {
+      const uploadedUrl = new URL(result.browser_download_url);
+      if (
+        (!external && uploadedUrl.origin !== repo.origin) ||
+        uploadedUrl.username ||
+        uploadedUrl.password
+      )
+        throw new Error("Untrusted uploaded attachment URL.");
+      if (
+        !(await verifyAsset(
+          uploadedUrl,
+          external ? {} : headers,
+          file.sha256,
+          request,
+        ))
+      )
+        throw new Error("Uploaded attachment checksum failed: " + file.name);
+    }
   }
   if (publish) {
     await call("/releases/" + release.id, {
@@ -154,7 +207,7 @@ if (
   });
   if (!values.folder)
     throw new Error(
-      "Usage: npm run release:stage -- --folder releases/v0.2.2-alpha.1",
+      "Usage: npm run release:stage -- --folder releases/v0.2.3-alpha.1",
     );
   const result = await publishRelease({
     folder: path.resolve(values.folder),

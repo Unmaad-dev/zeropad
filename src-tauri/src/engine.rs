@@ -36,6 +36,7 @@ pub struct Snapshot {
     pub active_profile_id: String,
     pub profiles: Vec<Profile>,
     pub engine_error: Option<String>,
+    // Startup and requested scans only; periodic hot-plug discovery stays quiet.
     pub scanning: bool,
 }
 pub struct Engine {
@@ -384,6 +385,7 @@ fn run(
     let mut active: Option<ActiveOutput> = None;
     let mut profile = Profile::default();
     let mut scan_at = Instant::now();
+    let mut visible_scan = true;
     let mut discovery: Option<mpsc::Receiver<Result<HidApi, String>>> = None;
     let mut publish_at = Instant::now();
     let mut rate_at = Instant::now();
@@ -457,6 +459,7 @@ fn run(
                     let _ = reply.send(result);
                 }
                 Command::Refresh => {
+                    visible_scan = true;
                     scan_at = Instant::now();
                     (available, detail) = output::probe();
                     devices.retain(|_, d| d.handle.is_some() || !d.descriptor.input_supported);
@@ -537,6 +540,7 @@ fn run(
             .and_then(|receiver| receiver.try_recv().ok())
         {
             discovery = None;
+            visible_scan = false;
             devices.retain(|_, d| d.handle.is_some() || !d.descriptor.input_supported);
             match result {
                 Ok(api) => {
@@ -694,7 +698,7 @@ fn run(
                 active_profile_id: profile.id.clone(),
                 profiles,
                 engine_error: error.clone(),
-                scanning: discovery.is_some(),
+                scanning: visible_scan,
             };
             publish_at = Instant::now();
         }
