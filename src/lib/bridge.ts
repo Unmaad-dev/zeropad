@@ -53,6 +53,7 @@ const sample: DeviceSnapshot = {
     productId: 0x0ce6,
     inputSupported: true,
     feedbackSupported: true,
+    lightbarSupported: true,
     adapter: "Sample input",
   },
   state: {
@@ -91,6 +92,8 @@ export async function getSnapshot(): Promise<Snapshot> {
     devices: previewEnabled ? [device] : [],
     outputAvailable: false,
     outputDetail: "Hardware input and Xbox output run in the desktop app.",
+    inputBackendDetail:
+      "Xbox-compatible input runs through Windows GameInput in the desktop app.",
     outputDeviceId: null,
     activeProfileId,
     profiles,

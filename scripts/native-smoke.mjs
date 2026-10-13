@@ -75,6 +75,7 @@ try {
     true,
   );
   expect(before.engineError).toBeNull();
+  expect(before.inputBackendDetail).not.toBe("Checking Xbox-compatible input…");
 
   const rejection = await page.evaluate(async () => {
     try {
@@ -123,7 +124,9 @@ try {
     );
     const settings = {
       ...selected.feedback,
-      lightbar: { red: 56, green: 189, blue: 248 },
+      lightbar: selected.descriptor.lightbarSupported
+        ? { red: 56, green: 189, blue: 248 }
+        : null,
       brightness: 40,
       rumbleEnabled: true,
       rumbleStrength: 30,
@@ -175,8 +178,9 @@ try {
         settings: { ...settings, rumbleEnabled: false },
       });
       await expect(feedbackInvoke("test_rumble")).rejects.toBeDefined();
-      physicalFeedback =
-        "HID accepted RGB settings, bounded test rumble, zero-motor stop and mute";
+      physicalFeedback = selected.descriptor.lightbarSupported
+        ? "HID accepted RGB settings, bounded test rumble, zero-motor stop and mute"
+        : "Native provider accepted bounded test rumble, zero-motor stop and mute";
     } finally {
       await feedbackInvoke("stop_rumble").catch(() => {});
       await feedbackInvoke("configure_feedback", {
@@ -376,6 +380,7 @@ try {
         unverifiedInstall: "rejected",
         missingDeviceOutput: "rejected",
         controllerCount: before.devices.length,
+        inputBackend: before.inputBackendDetail,
         liveInput: before.devices
           .filter((device) => device.state)
           .map((device) => ({

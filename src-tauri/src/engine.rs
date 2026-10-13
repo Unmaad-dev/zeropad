@@ -1,4 +1,4 @@
-use crate::{effects::Effects, output, profiles::ProfileStore};
+use crate::{effects::Effects, native_input, output, profiles::ProfileStore};
 use hidapi::{BusType, DeviceInfo, HidApi, HidDevice};
 use serde::Serialize;
 use std::{
@@ -36,6 +36,7 @@ pub struct Snapshot {
     pub active_profile_id: String,
     pub profiles: Vec<Profile>,
     pub engine_error: Option<String>,
+    pub input_backend_detail: String,
     // Startup and requested scans only; periodic hot-plug discovery stays quiet.
     pub scanning: bool,
 }
@@ -74,6 +75,7 @@ enum Command {
 struct DeviceSession {
     descriptor: DeviceDescriptor,
     handle: Option<HidDevice>,
+    native: Option<native_input::Device>,
     adapter: Option<Box<dyn InputAdapter>>,
     state: Option<InputState>,
     last_report: Instant,
@@ -99,7 +101,28 @@ enum FeedbackAction {
 }
 
 impl DeviceSession {
+    fn has_input(&self) -> bool {
+        self.handle.is_some() || self.native.is_some()
+    }
     fn write_feedback(&mut self, report: FeedbackReport) -> Result<(), String> {
+        if let Some(native) = self.native.as_mut() {
+            match native.write(report) {
+                Ok(()) => {
+                    self.last_feedback = Some(report);
+                    self.feedback_at = Instant::now();
+                    self.feedback_error = None;
+                    return Ok(());
+                }
+                Err(error) => {
+                    self.effects.stop();
+                    let _ = native.write(FeedbackReport::default());
+                    self.feedback_error = Some(format!(
+                        "Controller vibration failed: {error}. Apply settings to retry."
+                    ));
+                    return Err(error);
+                }
+            }
+        }
         let handle = self.handle.as_ref().ok_or("Controller is disconnected.")?;
         let adapter = self
             .adapter
@@ -175,6 +198,7 @@ impl Engine {
                 .profiles
                 .clone(),
             engine_error: None,
+            input_backend_detail: "Checking Xbox-compatible input…".into(),
             scanning: true,
         }));
         let (sender, receiver) = mpsc::channel();
@@ -285,14 +309,51 @@ fn discover(
     api: &HidApi,
     infos: &[DeviceInfo],
     devices: &mut BTreeMap<String, DeviceSession>,
+    native: Vec<native_input::Device>,
 ) -> Result<(), String> {
     let mut present = std::collections::HashSet::new();
+    let native_paths: std::collections::HashSet<_> = native
+        .iter()
+        .map(|d| d.hid_path.to_ascii_lowercase())
+        .collect();
+    for native_device in native {
+        let descriptor = native_device.descriptor.clone();
+        let id = descriptor.id.clone();
+        present.insert(id.clone());
+        if devices.get(&id).is_some_and(DeviceSession::has_input) {
+            continue;
+        }
+        devices.insert(
+            id,
+            DeviceSession {
+                descriptor,
+                handle: None,
+                native: Some(native_device),
+                adapter: None,
+                state: None,
+                last_report: Instant::now(),
+                report_count: 0,
+                report_rate: 0,
+                last_error: None,
+                effects: Effects::default(),
+                last_feedback: None,
+                feedback_at: Instant::now(),
+                feedback_sequence: 0,
+                feedback_error: None,
+            },
+        );
+    }
     for info in infos
         .iter()
         .filter(|d| d.usage_page() == 1 && matches!(d.usage(), 4 | 5 | 8))
     {
-        // ViGEm Xbox targets do not expose a HID gamepad collection. Never open unknown
-        // devices and never infer a protocol from a friendly product name.
+        // XInput interfaces belong to the device-aware provider, including virtual
+        // Xbox devices that must be excluded by its physical-ancestry checks.
+        let path = info.path().to_string_lossy().to_ascii_lowercase();
+        if path.contains("ig_") || native_paths.contains(&path) {
+            continue;
+        }
+        // Never open unknown devices or infer a protocol from their friendly name.
         let id = device_id(info);
         present.insert(id.clone());
         if devices.contains_key(&id) {
@@ -314,6 +375,8 @@ fn discover(
             product_id: info.product_id(),
             input_supported: adapter.is_some(),
             feedback_supported: adapter.as_ref().is_some_and(|a| a.feedback_supported())
+                && transport != Transport::Unknown,
+            lightbar_supported: adapter.as_ref().is_some_and(|a| a.feedback_supported())
                 && transport != Transport::Unknown,
             adapter: adapter.as_ref().map(|a| a.name().into()),
         };
@@ -346,6 +409,7 @@ fn discover(
             DeviceSession {
                 descriptor,
                 handle,
+                native: None,
                 adapter,
                 state: None,
                 last_report: Instant::now(),
@@ -386,7 +450,9 @@ fn run(
     let mut profile = Profile::default();
     let mut scan_at = Instant::now();
     let mut visible_scan = true;
-    let mut discovery: Option<mpsc::Receiver<Result<HidApi, String>>> = None;
+    type DiscoveryResult = Result<(HidApi, native_input::Discovery), String>;
+    let mut discovery: Option<mpsc::Receiver<DiscoveryResult>> = None;
+    let mut input_backend_detail = "Checking Xbox-compatible input…".to_owned();
     let mut publish_at = Instant::now();
     let mut rate_at = Instant::now();
     let mut profile_at = Instant::now();
@@ -429,11 +495,15 @@ fn run(
                         Err("Feedback request expired. Try again.".into())
                     } else if let Some(device) = devices.get_mut(&id).filter(|d| {
                         d.descriptor.feedback_supported
-                            && d.handle.is_some()
+                            && d.has_input()
                             && d.state.is_some()
                             && d.last_report.elapsed() < Duration::from_millis(500)
                     }) {
-                        if matches!(action, FeedbackAction::Test)
+                        if matches!(action, FeedbackAction::Settings(settings)
+                            if settings.lightbar.is_some() && !device.descriptor.lightbar_supported)
+                        {
+                            Err("This controller has no configurable RGB lightbar.".into())
+                        } else if matches!(action, FeedbackAction::Test)
                             && (!device.effects.settings.rumble_enabled
                                 || device.effects.settings.rumble_strength == 0)
                         {
@@ -462,7 +532,7 @@ fn run(
                     visible_scan = true;
                     scan_at = Instant::now();
                     (available, detail) = output::probe();
-                    devices.retain(|_, d| d.handle.is_some() || !d.descriptor.input_supported);
+                    devices.retain(|_, d| d.has_input() || !d.descriptor.input_supported);
                 }
                 Command::Stop { reply } => {
                     let result = finish_output(&mut active, &mut devices);
@@ -503,7 +573,7 @@ fn run(
                     } else if let Some(selected) = selected {
                         if !devices.get(&id).is_some_and(|d| {
                             d.state.is_some()
-                                && d.handle.is_some()
+                                && d.has_input()
                                 && d.last_report.elapsed() < Duration::from_millis(500)
                         }) {
                             Err(
@@ -541,11 +611,12 @@ fn run(
         {
             discovery = None;
             visible_scan = false;
-            devices.retain(|_, d| d.handle.is_some() || !d.descriptor.input_supported);
+            devices.retain(|_, d| d.has_input() || !d.descriptor.input_supported);
             match result {
-                Ok(api) => {
+                Ok((api, native)) => {
+                    input_backend_detail = native.detail;
                     let infos: Vec<_> = api.device_list().cloned().collect();
-                    if let Err(e) = discover(&api, &infos, &mut devices) {
+                    if let Err(e) = discover(&api, &infos, &mut devices, native.devices) {
                         error = Some(e);
                     }
                 }
@@ -557,7 +628,9 @@ fn run(
             let (sender, receiver) = mpsc::channel();
             discovery = Some(receiver);
             thread::spawn(move || {
-                let result = HidApi::new().map_err(|e| e.to_string());
+                let result = HidApi::new()
+                    .map(|api| (api, native_input::discover()))
+                    .map_err(|e| e.to_string());
                 let _ = sender.send(result);
             });
         }
@@ -573,6 +646,38 @@ fn run(
         }
         let mut output_failure = None;
         for session in devices.values_mut() {
+            if let Some(native) = session.native.as_mut() {
+                match native.read() {
+                    Ok(Some((state, changed))) => {
+                        session.last_report = Instant::now();
+                        if changed {
+                            session.report_count += 1;
+                        }
+                        session.last_error = None;
+                        if let Some(output) =
+                            active.as_mut().filter(|o| o.id == session.descriptor.id)
+                        {
+                            if let Err(e) = output.backend.submit(&profile.apply(&state)) {
+                                output_failure = Some(e);
+                            }
+                            output.neutralized = false;
+                        }
+                        session.state = Some(state);
+                    }
+                    Ok(None) => {
+                        if session.last_report.elapsed() > Duration::from_millis(500) {
+                            session.state = None;
+                        }
+                    }
+                    Err(e) => {
+                        session.last_error = Some(e);
+                        session.state = None;
+                        session.stop_effects();
+                        session.native = None;
+                    }
+                }
+                continue;
+            }
             let (Some(handle), Some(adapter)) = (&session.handle, &session.adapter) else {
                 continue;
             };
@@ -637,7 +742,7 @@ fn run(
             let moving = desired.rumble != Rumble::default();
             let changed = device.last_feedback != Some(desired);
             if device.descriptor.feedback_supported
-                && device.handle.is_some()
+                && device.has_input()
                 && device.feedback_error.is_none()
                 && (touched || moving)
                 && device.feedback_at.elapsed() >= Duration::from_millis(10)
@@ -698,6 +803,7 @@ fn run(
                 active_profile_id: profile.id.clone(),
                 profiles,
                 engine_error: error.clone(),
+                input_backend_detail: input_backend_detail.clone(),
                 scanning: visible_scan,
             };
             publish_at = Instant::now();

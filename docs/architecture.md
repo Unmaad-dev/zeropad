@@ -7,8 +7,7 @@ output independent. Windows is the current shipping target.
 
 ```text
 Physical controller
-  → HID discovery / transport
-  → InputAdapter
+  → HID discovery / InputAdapter, or device-aware Windows GameInput
   → InputState (canonical button positions and axes)
   → Profile (pure transformation)
   → OutputBackend
@@ -51,6 +50,34 @@ is 500 ms. Virtual devices created by ZeroPad are excluded from physical discove
 The current output backend is isolated in `output.rs`: ViGEmBus via vigem-client.
 A replacement must satisfy the same lifecycle and feedback contracts and be tested
 physically; replacing it need not rewrite controller adapters.
+
+## Xbox provider (0.2.4 development)
+
+A small original C++ bridge uses the Windows SDK's legacy GameInput COM interface.
+It loads GameInput.dll from system32 and negotiates the interface before use.
+Background input is explicitly enabled with the documented v0 flag; initial
+enumeration completes on the discovery worker before exact PnP path matching.
+
+SetupAPI enumerates HID, XUSB, and GIP interfaces. Configuration Manager ancestry
+must reach a physical USB/Bluetooth origin; software roots, ViGEm, vJoy, unknown
+origins and failed ancestry queries are rejected. GameInput must classify a device
+as an Xbox 360/One-family gamepad. Slots and friendly names are never identities.
+Native device IDs deduplicate interfaces, and XInput HID interfaces are not opened
+again by the Sony/unknown HID discovery path.
+
+Each session owns its exact GameInput device and retains the DLL/factory. Successful
+current-reading queries refresh connection liveness, even when a stationary
+controller's timestamp is unchanged; only changed timestamps increment report
+counts. Read failures clear state, stop feedback, and stop selected virtual output.
+GameInput decoding and validation are pure zeropad-core functions.
+
+Main-motor rumble follows existing effect arbitration. Per-device motor and lightbar
+capabilities are independent. A fresh discovery handle never stops motors it has
+not controlled; owned effects stop on session loss/drop. Guide/Share, trigger
+motors, and advanced Xbox controls are not implemented.
+
+[Microsoft GameInput focus policy](https://learn.microsoft.com/en-us/gaming/gdk/docs/reference/input/gameinput/enums/gameinputfocuspolicy)
+documents background behavior and previous interface versions.
 
 ## Feedback path
 

@@ -9,6 +9,9 @@
 - Battery/charging telemetry, RGB lighting, bounded rumble tests and game rumble forwarding.
 - Background HID enumeration, separated from input and feedback processing.
 - Profile persistence, generated contracts, tests, docs, and original icons.
+- Device-aware Windows GameInput Xbox/XInput provider (0.2.4 development only),
+  physical-device verification, receiver distinction, and capability-aware feedback.
+- About/support hub and a public setup, compatibility, troubleshooting and update wiki.
 - Explicit signed update checks/downloads/installations with channel filtering.
 - Forgejo draft release tooling with checksums and tagged-source provenance.
 
@@ -18,7 +21,9 @@
 - HidHide readiness checks and guided, reversible setup.
 - Evaluate maintained output backends before a stable release.
 - Measure reconnect and input/feedback latency under device churn.
-- Cross-device input providers for Xbox, Nintendo, and generic HID/DirectInput.
+- Physical Xbox / compatible XInput validation: USB, Bluetooth, receivers,
+  simultaneous triggers, background input, game rumble, and disconnect safety.
+- Cross-device input providers for Nintendo and generic HID/DirectInput.
 - Corrupt-profile recovery and device-aware capabilities.
 - Per-controller profiles and multiple output slots.
 

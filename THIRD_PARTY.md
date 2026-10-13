@@ -33,3 +33,13 @@ field layouts in the Linux hid-playstation driver:
 https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c
 That driver is GPL-2.0-or-later. Its source is not copied, vendored, or linked;
 ZeroPad independently implements the packet formats and CRC algorithm.
+
+The original Xbox bridge compiles against the Windows SDK's legacy GameInput
+interface and dynamically loads the system GameInput.dll. No GameInput SDK source
+or redistributable is vendored. Canonical GameInput button/axis conversion is
+implemented in zeropad-core. Build-time C++ compilation uses the cc Rust crate.
+
+References:
+
+- [Microsoft GameInput](https://learn.microsoft.com/en-us/gaming/gdk/docs/features/common/input/overviews/input-overview)
+- [Focus policy and previous versions](https://learn.microsoft.com/en-us/gaming/gdk/docs/reference/input/gameinput/enums/gameinputfocuspolicy)

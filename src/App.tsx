@@ -299,7 +299,13 @@ export default function App() {
                   />
                 )}
 
-                {page === "about" && <AboutPage run={run} />}
+                {page === "about" && (
+                  <AboutPage
+                    run={run}
+                    snapshot={snapshot}
+                    onOpenDiagnostics={() => navigate("diagnostics")}
+                  />
+                )}
               </div>
             </main>
           </div>

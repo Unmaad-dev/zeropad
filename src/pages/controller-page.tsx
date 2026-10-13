@@ -97,7 +97,9 @@ export function ControllerPage({
               ? "Bluetooth"
               : descriptor.transport === "usb"
                 ? "USB"
-                : "Unknown link"}
+                : descriptor.transport === "wireless"
+                  ? "Wireless receiver"
+                  : "Unknown link"}
           </Hud>
           <h1 className="mt-1.5 truncate font-hud text-3xl leading-none font-bold tracking-[0.02em] uppercase">
             {descriptor.name}
@@ -162,8 +164,8 @@ export function ControllerPage({
         <Panel title="Not supported yet" index={1}>
           <p className="text-sm leading-6 text-muted-foreground">
             ZeroPad can see this controller, but doesn’t have an input adapter
-            for it yet, so it won’t read its buttons. DualSense and DualShock 4
-            are supported today.
+            for it yet, so it won’t read its buttons. DualSense, DualShock 4 and
+            verified physical Xbox-compatible devices are implemented.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Stat label="Family" value={familyLabels[family]} />

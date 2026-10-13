@@ -2,4 +2,4 @@
 import type { DeviceSnapshot } from "./DeviceSnapshot";
 import type { Profile } from "./Profile";
 
-export type Snapshot = { devices: Array<DeviceSnapshot>, outputAvailable: boolean, outputDetail: string, outputDeviceId: string | null, activeProfileId: string, profiles: Array<Profile>, engineError: string | null, scanning: boolean, };
+export type Snapshot = { devices: Array<DeviceSnapshot>, outputAvailable: boolean, outputDetail: string, outputDeviceId: string | null, activeProfileId: string, profiles: Array<Profile>, engineError: string | null, inputBackendDetail: string, scanning: boolean, };

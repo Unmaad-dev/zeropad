@@ -40,7 +40,7 @@ export function DiagnosticsPage({
       title: "Supported controller connected",
       detail: supported.length
         ? supported.map((d) => familyLabels[d.descriptor.family]).join(", ")
-        : "Plug in or pair a DualSense or DualShock 4",
+        : "Plug in or pair a supported PlayStation or Xbox-compatible controller",
     },
     {
       state: live.length ? "pass" : supported.length ? "fail" : "idle",
@@ -70,6 +70,7 @@ export function DiagnosticsPage({
         version: appVersion,
         mode: snapshot.mode,
         output: snapshot.outputDetail,
+        inputBackend: snapshot.inputBackendDetail,
         devices: snapshot.devices.map((d) => ({
           family: d.descriptor.family,
           name: d.descriptor.name,
@@ -77,6 +78,8 @@ export function DiagnosticsPage({
           vendorId: d.descriptor.vendorId,
           productId: d.descriptor.productId,
           inputSupported: d.descriptor.inputSupported,
+          feedbackSupported: d.descriptor.feedbackSupported,
+          lightbarSupported: d.descriptor.lightbarSupported,
           adapter: d.descriptor.adapter,
           reportsPerSecond: d.reportsPerSecond,
           lastError: d.lastError,
@@ -164,12 +167,12 @@ export function DiagnosticsPage({
                 body: "Close DSX, DS4Windows and other remappers before starting ZeroPad.",
               },
               {
-                title: "Hide the real controller with HidHide",
-                body: "Hide the controller and allow ZeroPad’s executable, so games only see the virtual Xbox controller.",
+                title: "Enable Xbox mode, then restart the game",
+                body: "Confirm live input and turn on Xbox controller mode before launching the game. Xbox controllers may also work directly in XInput games.",
               },
               {
-                title: "Check the input monitor",
-                body: "Move a stick on the controller’s page. Live movement means ZeroPad can read it.",
+                title: "If input is doubled, check Steam Input or HidHide",
+                body: "Use one mapping path. If you need to hide the physical device, allow ZeroPad in HidHide first; hiding is optional and can block input if configured incorrectly.",
               },
             ].map((step, index) => (
               <li key={step.title} className="flex gap-3">

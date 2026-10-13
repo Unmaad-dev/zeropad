@@ -9,7 +9,7 @@ Free, open-source controller tools for Windows, by <a href="https://www.checkpoi
 <p align="center">
   <a href="https://downloads.checkpointzero.net/zeropad/v0.2.3-alpha.1/ZeroPad_0.2.3_x64-setup.exe"><strong>Download for Windows ↓</strong></a> ·
   <a href="https://git.checkpointzero.net/coldweather/zeropad/releases">All releases</a> ·
-  <a href="docs/USER-GUIDE.md">Help</a>
+  <a href="https://git.checkpointzero.net/coldweather/zeropad/wiki">User guide</a>
 </p>
 
 **0.2.3 alpha · Windows 10/11 x64 · Free forever · MIT license**
@@ -51,7 +51,10 @@ are still in progress. [Release notes and checksums](https://git.checkpointzero.
 - RGB lightbar, brightness, adjustable game rumble, and a short vibration test.
 - Light, dark, and system themes; interactive controller view.
 
-Xbox, Nintendo, and generic controllers are planned.
+**Next development build (0.2.4):** Xbox and compatible XInput input, profiles, and
+supported rumble are implemented through Windows GameInput. Physical testing is
+pending; this support is **not in the published 0.2.3 installer**.
+Nintendo and unrecognized generic controllers are planned.
 Adaptive triggers, advanced DualSense haptics, and gyro mapping are not available yet.
 [Full feature details](docs/CONTROLLER-FEATURES.md) · [Roadmap](docs/roadmap.md)
 
@@ -66,7 +69,7 @@ Downloads are hosted on Cloudflare. Source and release notes live on
 
 ## Help & contribute
 
-[User guide](docs/USER-GUIDE.md) ·
+[User wiki](https://git.checkpointzero.net/coldweather/zeropad/wiki) ·
 [Report a problem](https://git.checkpointzero.net/coldweather/zeropad/issues) ·
 [Testing guide](docs/TESTING.md) ·
 [Contributing](CONTRIBUTING.md) ·

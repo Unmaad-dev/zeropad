@@ -1,5 +1,9 @@
 # Using ZeroPad
 
+For quick setup and troubleshooting, visit the [user wiki](https://git.checkpointzero.net/coldweather/zeropad/wiki).
+This file describes the published 0.2.3 installer. The next 0.2.4 development build
+adds Xbox/XInput input and a new About/support hub; physical Xbox testing is pending.
+
 ZeroPad 0.2.3 is a Windows x64 alpha. [Download the Windows installer](https://downloads.checkpointzero.net/zeropad/v0.2.3-alpha.1/ZeroPad_0.2.3_x64-setup.exe) and run setup; it includes WebView2 and an optional, explicitly approved ViGEmBus driver wizard. Start with a supported DualSense or official
 DualShock 4. Edge support covers standard controls; dedicated Edge testing is pending.
 

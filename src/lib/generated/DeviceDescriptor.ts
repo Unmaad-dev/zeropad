@@ -2,4 +2,4 @@
 import type { Family } from "./Family";
 import type { Transport } from "./Transport";
 
-export type DeviceDescriptor = { id: string, name: string, family: Family, transport: Transport, vendorId: number, productId: number, inputSupported: boolean, feedbackSupported: boolean, adapter: string | null, };
+export type DeviceDescriptor = { id: string, name: string, family: Family, transport: Transport, vendorId: number, productId: number, inputSupported: boolean, feedbackSupported: boolean, lightbarSupported: boolean, adapter: string | null, };

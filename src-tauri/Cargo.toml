@@ -1,6 +1,6 @@
 [package]
 name = "zeropad"
-version = "0.2.3"
+version = "0.2.4"
 description = "Free, open-source controller tools by Checkpoint Zero"
 authors = ["Checkpoint Zero"]
 edition = "2024"
@@ -13,6 +13,7 @@ crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+cc = "1"
 
 [dependencies]
 tauri = { version = "2", features = [] }

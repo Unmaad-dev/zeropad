@@ -1,4 +1,8 @@
-# Controller feedback in ZeroPad 0.2.0
+# Controller features
+
+The published installer is 0.2.3 alpha. Xbox input below is in the upcoming
+0.2.4 development build; dedicated physical Xbox/DS4/Edge testing is pending.
+See the [user wiki](https://git.checkpointzero.net/coldweather/zeropad/wiki) for setup and troubleshooting.
 
 ## Supported paths
 
@@ -23,6 +27,20 @@ can remain connected over Bluetooth while a USB charger supplies power. We read
 the reported charging state, not the connection type. Missing/basic reports and
 invalid readings show an unavailable percentage; a charging error does not become
 a false 0% battery.
+
+## Xbox and XInput-compatible input (next development build)
+
+Windows GameInput opens only Xbox-family gamepads with verified physical USB or
+Bluetooth ancestry, including supported wireless receivers. Virtual devices and
+unverified origins are rejected. Input decoding lives in zeropad-core; output and
+feedback arbitration remain independent of the controller model.
+
+Implemented: buttons, sticks, separate triggers, profiles, battery information
+when Windows supplies it, and supported main-motor rumble. No RGB lighting,
+Guide/Share or Elite extra controls, trigger-motor effects, arbitrary DInput or
+generic HID decoding. Compatible third-party devices must use their XInput mode.
+Windows GameInput is optional: an unavailable runtime is shown in Diagnostics;
+the PlayStation HID provider continues operating.
 
 ## Use
 

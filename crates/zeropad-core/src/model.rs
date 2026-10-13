@@ -41,6 +41,7 @@ pub enum Family {
 pub enum Transport {
     Usb,
     Bluetooth,
+    Wireless,
     Unknown,
 }
 
@@ -85,5 +86,6 @@ pub struct DeviceDescriptor {
     pub product_id: u16,
     pub input_supported: bool,
     pub feedback_supported: bool,
+    pub lightbar_supported: bool,
     pub adapter: Option<String>,
 }

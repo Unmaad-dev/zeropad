@@ -3,6 +3,41 @@
 Synthetic tests, browser previews, native smoke checks, and manual hardware
 reports provide different levels of evidence. They are recorded separately here.
 
+## Xbox input and user support — 2026-10-13
+
+**0.2.4 is a development build, not a published installer.** The 0.2.3 public
+artifacts and update manifest remain unchanged.
+
+- Windows GameInput starts successfully on this PC. No physical Xbox controller
+  was connected; real Xbox/XInput input, rumble, gameplay, USB, Bluetooth and
+  receiver validation remain pending.
+- Canonical decoder tests cover independent simultaneous triggers, axis limits,
+  diagonals, neutral input, reserved bits, and invalid/nonfinite values.
+- The Windows C/Rust ABI checks pass. A temporary neutral ViGEm target was created
+  and removed; repeated GameInput discovery did not treat it as physical input.
+- Native startup, IPC, background scan stability, missing-device output rejection,
+  optional GameInput status, normal shutdown and update checking passed.
+  No physical feedback or game-output test was run.
+- Executable imports were inspected after static C++ runtime linking: no external
+  MSVCP or VCRUNTIME DLL dependency was added.
+- 47 Rust tests passed, including the explicit ViGEm exclusion check;
+  11 frontend tests, 5 browser scenarios and 16 release-tool tests passed.
+  Frontend build, formatting and Rust clippy checks passed.
+- About/help navigation and rumble-only capability controls passed their UI checks.
+- Eight public wiki pages were published from docs/wiki. Friendly slugs and all
+  chapter links were checked. The publishing helper updates existing pages and
+  preserves unrelated content.
+- Live Forge wiki/releases passed anonymous, mobile, no-JavaScript and signed-in
+  ordinary-account checks. The sidebar hides admin Settings from ordinary users;
+  direct settings access remains denied. All original attachments are accessible.
+- The original Cloudflare installer returns HTTP 200 with its original
+  224,382,721-byte size. Release-note edits changed no artifact IDs or URLs.
+  The temporary Forge verification account was removed.
+
+Remaining Xbox checks: live controls, Guide/Share limitations, stationary/background
+input with a focused game, remapped output, sustained game rumble, receiver/BT
+connections, disconnect/reconnect and battery telemetry on actual hardware.
+
 ## Public Cloudflare release — 2026-10-13
 
 **ZeroPad 0.2.3 alpha 1 is published.** The installer was built from clean tagged

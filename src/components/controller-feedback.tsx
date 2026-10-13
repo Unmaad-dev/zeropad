@@ -60,8 +60,14 @@ export function ControllerFeedback({
 
   return (
     <Panel
-      title="Lights & vibration"
-      hint="Make this controller feel like yours. Changes preview on the controller above."
+      title={
+        device.descriptor.lightbarSupported ? "Lights & vibration" : "Vibration"
+      }
+      hint={
+        device.descriptor.lightbarSupported
+          ? "Make this controller feel like yours. Changes preview on the controller above."
+          : "Adjust vibration strength and try a short rumble test."
+      }
       aside={<ApplyState dirty={dirty} error={Boolean(device.feedbackError)} />}
       className="@container"
       bodyClassName="p-0"
@@ -75,125 +81,140 @@ export function ControllerFeedback({
         </p>
       )}
 
-      <div className="grid divide-border/60 @3xl:grid-cols-2 @3xl:divide-x">
+      <div
+        className={cn(
+          "grid divide-border/60",
+          device.descriptor.lightbarSupported &&
+            "@3xl:grid-cols-2 @3xl:divide-x",
+        )}
+      >
         {/* ── Lightbar ── */}
-        <section className="space-y-4 p-5" aria-label="Lightbar">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-md bg-muted text-foreground/80">
-              <Lightbulb className="size-4" />
-            </span>
-            <Hud className="text-foreground/90">Lightbar</Hud>
-            <span className="ml-auto font-mono text-[11px] text-muted-foreground">
-              {settings.lightbar === null
-                ? "Unchanged"
-                : off
-                  ? "Off"
-                  : color.toUpperCase()}
-            </span>
-          </div>
+        {device.descriptor.lightbarSupported && (
+          <section className="space-y-4 p-5" aria-label="Lightbar">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-8 place-items-center rounded-md bg-muted text-foreground/80">
+                <Lightbulb className="size-4" />
+              </span>
+              <Hud className="text-foreground/90">Lightbar</Hud>
+              <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+                {settings.lightbar === null
+                  ? "Unchanged"
+                  : off
+                    ? "Off"
+                    : color.toUpperCase()}
+              </span>
+            </div>
 
-          {/* The light itself, glowing in the chosen colour */}
-          <div className="relative h-3 overflow-hidden rounded-full bg-well ring-1 ring-border/70">
-            <span
-              className="absolute inset-y-0 left-1/2 w-2/3 -translate-x-1/2 rounded-full transition-[background-color,opacity,box-shadow] duration-300"
-              style={{
-                backgroundColor:
-                  settings.lightbar === null || off ? "transparent" : color,
-                opacity: 0.3 + (0.7 * settings.brightness) / 100,
-                boxShadow:
-                  settings.lightbar === null || off
-                    ? "none"
-                    : `0 0 18px 2px ${color}`,
-              }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {LIGHTBAR_PRESETS.map(([name, hex]) => {
-              const selected = settings.lightbar !== null && color === hex;
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  data-sound=""
-                  aria-label={`${name} lightbar`}
-                  aria-pressed={selected}
-                  title={name}
-                  disabled={busy}
-                  onClick={() => patch({ lightbar: hexToRgb(hex) })}
-                  className={cn(
-                    "relative grid size-9 place-items-center rounded-md border border-foreground/15 transition-[scale,box-shadow] duration-200 hover:scale-105 disabled:opacity-50",
-                    selected &&
-                      "ring-2 ring-foreground ring-offset-2 ring-offset-card",
-                  )}
-                  style={{
-                    backgroundColor: hex,
-                    boxShadow: selected ? `0 0 16px -2px ${hex}` : undefined,
-                  }}
-                >
-                  {selected && (
-                    <Check
-                      className="size-4 text-black/70 drop-shadow-[0_1px_0_rgba(255,255,255,.4)]"
-                      strokeWidth={3}
-                    />
-                  )}
-                </button>
-              );
-            })}
-
-            {/* Custom: a rainbow swatch wrapping the native colour picker */}
-            <label
-              title="Custom colour"
-              className={cn(
-                "relative grid size-9 cursor-pointer place-items-center overflow-hidden rounded-md border border-foreground/15 bg-[conic-gradient(from_0deg,#ef4444,#f59e0b,#22c55e,#38bdf8,#a855f7,#ef4444)] transition-[scale] duration-200 hover:scale-105",
-                settings.lightbar !== null &&
-                  !off &&
-                  !LIGHTBAR_PRESETS.some(([, hex]) => hex === color) &&
-                  "ring-2 ring-foreground ring-offset-2 ring-offset-card",
-              )}
-            >
-              <Pipette className="size-4 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,.6)]" />
-              <input
-                aria-label="Custom lightbar color"
-                type="color"
-                value={color}
-                disabled={busy}
-                onChange={(event) =>
-                  patch({ lightbar: hexToRgb(event.target.value) })
-                }
-                className="absolute inset-0 cursor-pointer opacity-0"
+            {/* The light itself, glowing in the chosen colour */}
+            <div className="relative h-3 overflow-hidden rounded-full bg-well ring-1 ring-border/70">
+              <span
+                className="absolute inset-y-0 left-1/2 w-2/3 -translate-x-1/2 rounded-full transition-[background-color,opacity,box-shadow] duration-300"
+                style={{
+                  backgroundColor:
+                    settings.lightbar === null || off ? "transparent" : color,
+                  opacity: 0.3 + (0.7 * settings.brightness) / 100,
+                  boxShadow:
+                    settings.lightbar === null || off
+                      ? "none"
+                      : `0 0 18px 2px ${color}`,
+                }}
               />
-            </label>
+            </div>
 
-            <button
-              type="button"
-              data-sound=""
-              aria-label="Lights off"
-              aria-pressed={off}
-              title="Lights off"
-              disabled={busy}
-              onClick={() => patch({ lightbar: { red: 0, green: 0, blue: 0 } })}
-              className={cn(
-                "relative grid size-9 place-items-center overflow-hidden rounded-md border border-border bg-[oklch(0.14_0.006_240)] transition-[scale] duration-200 hover:scale-105 disabled:opacity-50",
-                off && "ring-2 ring-foreground ring-offset-2 ring-offset-card",
-              )}
-            >
-              <span className="absolute h-px w-[140%] rotate-45 bg-muted-foreground/60" />
-            </button>
-          </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {LIGHTBAR_PRESETS.map(([name, hex]) => {
+                const selected = settings.lightbar !== null && color === hex;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    data-sound=""
+                    aria-label={`${name} lightbar`}
+                    aria-pressed={selected}
+                    title={name}
+                    disabled={busy}
+                    onClick={() => patch({ lightbar: hexToRgb(hex) })}
+                    className={cn(
+                      "relative grid size-9 place-items-center rounded-md border border-foreground/15 transition-[scale,box-shadow] duration-200 hover:scale-105 disabled:opacity-50",
+                      selected &&
+                        "ring-2 ring-foreground ring-offset-2 ring-offset-card",
+                    )}
+                    style={{
+                      backgroundColor: hex,
+                      boxShadow: selected ? `0 0 16px -2px ${hex}` : undefined,
+                    }}
+                  >
+                    {selected && (
+                      <Check
+                        className="size-4 text-black/70 drop-shadow-[0_1px_0_rgba(255,255,255,.4)]"
+                        strokeWidth={3}
+                      />
+                    )}
+                  </button>
+                );
+              })}
 
-          <Level
-            label="Lightbar brightness"
-            value={settings.brightness}
-            disabled={busy || settings.lightbar === null || off}
-            onChange={(brightness) => patch({ brightness })}
-            ends={["Dim", "Bright"]}
-          />
-        </section>
+              {/* Custom: a rainbow swatch wrapping the native colour picker */}
+              <label
+                title="Custom colour"
+                className={cn(
+                  "relative grid size-9 cursor-pointer place-items-center overflow-hidden rounded-md border border-foreground/15 bg-[conic-gradient(from_0deg,#ef4444,#f59e0b,#22c55e,#38bdf8,#a855f7,#ef4444)] transition-[scale] duration-200 hover:scale-105",
+                  settings.lightbar !== null &&
+                    !off &&
+                    !LIGHTBAR_PRESETS.some(([, hex]) => hex === color) &&
+                    "ring-2 ring-foreground ring-offset-2 ring-offset-card",
+                )}
+              >
+                <Pipette className="size-4 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,.6)]" />
+                <input
+                  aria-label="Custom lightbar color"
+                  type="color"
+                  value={color}
+                  disabled={busy}
+                  onChange={(event) =>
+                    patch({ lightbar: hexToRgb(event.target.value) })
+                  }
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                />
+              </label>
+
+              <button
+                type="button"
+                data-sound=""
+                aria-label="Lights off"
+                aria-pressed={off}
+                title="Lights off"
+                disabled={busy}
+                onClick={() =>
+                  patch({ lightbar: { red: 0, green: 0, blue: 0 } })
+                }
+                className={cn(
+                  "relative grid size-9 place-items-center overflow-hidden rounded-md border border-border bg-[oklch(0.14_0.006_240)] transition-[scale] duration-200 hover:scale-105 disabled:opacity-50",
+                  off &&
+                    "ring-2 ring-foreground ring-offset-2 ring-offset-card",
+                )}
+              >
+                <span className="absolute h-px w-[140%] rotate-45 bg-muted-foreground/60" />
+              </button>
+            </div>
+
+            <Level
+              label="Lightbar brightness"
+              value={settings.brightness}
+              disabled={busy || settings.lightbar === null || off}
+              onChange={(brightness) => patch({ brightness })}
+              ends={["Dim", "Bright"]}
+            />
+          </section>
+        )}
 
         {/* ── Rumble ── */}
         <section
-          className="space-y-4 border-t border-border/60 p-5 @3xl:border-t-0"
+          className={cn(
+            "space-y-4 p-5",
+            device.descriptor.lightbarSupported &&
+              "border-t border-border/60 @3xl:border-t-0",
+          )}
           aria-label="Rumble"
         >
           <div className="flex items-center gap-2.5">

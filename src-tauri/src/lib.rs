@@ -1,5 +1,6 @@
 mod effects;
 mod engine;
+mod native_input;
 mod output;
 mod profiles;
 mod updates;
