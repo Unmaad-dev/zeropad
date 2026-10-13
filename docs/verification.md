@@ -3,6 +3,26 @@
 Synthetic tests, browser previews, native smoke checks, and manual hardware
 reports provide different levels of evidence. They are recorded separately here.
 
+## On-demand Windows Actions — 2026-10-13
+
+The repository-scoped runner on the owner's PC completed
+[run 9](https://git.checkpointzero.net/coldweather/zeropad/actions/runs/9) successfully
+in 3 minutes 9 seconds, for source d4a03efef0. The runner exited after its one job;
+no service or scheduled task was installed. Public PR workflows are excluded,
+verification loads no release credentials, and source checkout does not persist
+its temporary job credential.
+
+The actual remote job passed npm ci, formatting, Rust fmt/clippy/tests, generated
+IPC contract consistency, frontend build/tests, release-tool tests, Edge browser
+scenarios and the production dependency audit. It used a separate workspace and
+Cargo cache. These are synthetic checks; no physical controller or clean-PC
+installer test was performed during this CI run. The public release remains
+0.2.3 alpha 1, and its installer/update metadata are unchanged.
+
+Older Actions runs had no runner and were cancelled before execution. The release
+cross is that historical source-commit result, separate from installer verification.
+See [CI operations](CI.md) for manual start and stop instructions.
+
 ## Xbox input and user support — 2026-10-13
 
 **0.2.4 is a development build, not a published installer.** The 0.2.3 public

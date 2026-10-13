@@ -125,5 +125,5 @@ permission cannot perform that purge through the API. Update public README links
 after publication so visitors see an available release.
 
 The 0.2.3 public release and real installed-version update results are recorded in
-[verification](verification.md). The remote Windows CI runner is still a separate
-setup step; local release commands are operational.
+[verification](verification.md). The on-demand Windows verification runner is documented in [CI](CI.md); local
+release commands remain operational. A separate signed-release runner is optional.
