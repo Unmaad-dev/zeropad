@@ -14,7 +14,10 @@ the protected XML alone is not portable.
 Local publishing uses the existing Wrangler Cloudflare login (`wrangler whoami`).
 The release uploader needs access to this bucket; no storage credentials are
 bundled in the app or uploaded with artifacts.
-For a Windows release runner, install Wrangler and configure
+Releases currently use the local commands below. The on-demand Windows runner
+only verifies code; it does not receive release keys or upload credentials.
+The dedicated release workflow is retained as docs/ci/release-workflow.example.yml.
+For a future dedicated Windows release runner, install Wrangler and configure
 `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`,
 `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and a
 repository-restricted `ZEROPAD_FORGE_TOKEN`. Restrict runner access to maintainers.

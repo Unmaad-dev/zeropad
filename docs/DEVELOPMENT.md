@@ -17,6 +17,8 @@ npm run tauri dev
 The browser-only preview (`npm run dev`) uses opt-in sample data and cannot
 control hardware. Real Xbox output needs the ViGEmBus driver.
 
+[On-demand Windows Actions](CI.md) runs the same checks on a repository-scoped runner.
+
 ## Required checks
 
 ```powershell

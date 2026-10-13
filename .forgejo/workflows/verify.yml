@@ -2,15 +2,18 @@ name: Windows verification
 on:
   push:
     branches: [codex/foundation, main]
-  pull_request:
+  workflow_dispatch:
 jobs:
   verify:
-    runs-on: windows
+    # This on-demand runner is a personal PC: never execute public PR workflows.
+    if: ${{ github.repository == 'coldweather/zeropad' && github.actor == 'coldweather' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: zeropad-local-windows
+    timeout-minutes: 60
     defaults:
       run:
         shell: pwsh
     steps:
-      - uses: https://code.forgejo.org/actions/checkout@v4
+      - uses: https://code.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - run: npm ci
