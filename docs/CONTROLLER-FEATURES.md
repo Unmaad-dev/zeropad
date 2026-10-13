@@ -91,7 +91,20 @@ tools for a controlled hardware test.
 - Touchpad mouse, swipe gestures, and calibrated gyro aiming.
 - DualSense trigger resistance/vibration presets with explicit reset handling.
 - Edge extra-button mappings and additional controller adapters.
-- Multiple virtual output slots, profile import/export, tray and startup controls.
+- Multiple virtual output slots, tray and startup controls.
 
 Advanced game-authored DualSense haptics need a separate audio/native integration
 path. Xbox rumble alone cannot recover effects a game never sends.
+
+## Back up or share a profile (0.2.4 development)
+
+This feature is not in the public 0.2.3 installer yet.
+
+- Choose **Export** on a saved profile to save one layout as a JSON file.
+- Choose **Import profile** and select that file. Review the new draft, rename it
+  if needed, then **Save profile**. Cancel leaves your saved layouts untouched.
+- Import makes a copy with a new ID. It does not replace Everyday or another
+  layout, select the profile, or start Xbox mode. Choose **Use** separately.
+- Files include mappings and deadzones; lights, rumble, device identifiers and
+  per-game settings are not included. Malformed, oversized (over 64 KiB), unknown
+  field and future-version files are rejected without changing the original.

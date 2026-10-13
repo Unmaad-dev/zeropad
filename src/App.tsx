@@ -177,6 +177,7 @@ export default function App() {
     <TooltipProvider>
       <div className="flex h-dvh min-h-0 flex-col bg-background text-foreground">
         <TitleBar
+          onHome={() => navigate("controller")}
           crumbs={crumbs}
           snapshot={snapshot}
           outputName={outputDevice ? deviceTitle(outputDevice, devices) : null}
@@ -284,7 +285,14 @@ export default function App() {
                       activeId={snapshot.activeProfileId}
                       busy={busy}
                       run={run}
-                      onEdit={(item) => editProfile(item)}
+                      onEdit={(item) =>
+                        editProfile(
+                          item,
+                          !snapshot.profiles.some(
+                            (saved) => saved.id === item.id,
+                          ),
+                        )
+                      }
                       onNew={newProfile}
                       onDelete={setPendingDelete}
                     />

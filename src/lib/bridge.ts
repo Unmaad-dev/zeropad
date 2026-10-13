@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { serializeProfile } from "./profile-transfer";
 import { applyProfile, validateProfile } from "./profile";
 import {
   defaultProfile,
@@ -169,4 +170,24 @@ export async function stopRumble(deviceId: string) {
   if (!desktop)
     throw new Error("Controller feedback is available in the desktop app.");
   await invoke("stop_rumble", { deviceId });
+}
+
+export async function importProfile(): Promise<Profile | null> {
+  if (!desktop)
+    throw new Error("Choose a profile file in the browser preview.");
+  return invoke("import_profile");
+}
+export async function exportProfile(profile: Profile): Promise<boolean> {
+  if (desktop) return invoke("export_profile", { profile });
+  const url = URL.createObjectURL(
+    new Blob([serializeProfile(profile)], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "zeropad-" + profile.id + ".json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }

@@ -299,3 +299,23 @@ npm run test:native -- --output --feedback
 Close games and other emulators first. These options create their own virtual
 target and/or briefly change physical lighting and vibration. See
 [controller features](CONTROLLER-FEATURES.md) for light restoration limits.
+
+## Profile sharing and app navigation — 2026-10-13
+
+**0.2.4 development source only.** No public installer, release tag or update
+manifest was changed.
+
+- Rust fmt/clippy and 48 tests passed; the physical ViGEm exclusion test remains
+  intentionally ignored for this change. Import/export filesystem tests cover
+  round-trip data, malformed and future-version documents, unknown fields,
+  invalid settings, size limits and preservation of rejected input files.
+- Frontend build and all 13 unit tests passed. Six Edge browser scenarios passed,
+  including file download/import, review/cancel/save, persistence, unchanged active
+  layout, future-version rejection and logo navigation without opening a website.
+- Formatting and generated-contract consistency passed. Documentation screenshots
+  use isolated browser sample data. The profile-sharing screenshot was inspected.
+- The public Profiles and controls wiki chapter was updated from docs/wiki and
+  explicitly distinguishes development support from the published 0.2.3 installer.
+- Native open/save dialog code compiles and its file parsing/writing is tested;
+  manually operating the Windows dialogs remains a smoke-test item. No new
+  physical-controller, game, rumble or packaged-installer test was run.

@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Gamepad2,
   Code2,
+  History,
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -142,6 +143,16 @@ export function AboutPage({
           >
             <BookOpen />
             User guide
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              visit(repository + "/src/branch/codex/foundation/CHANGELOG.md")
+            }
+          >
+            <History />
+            Changelog
           </Button>
           <Button
             variant="ghost"

@@ -12,6 +12,7 @@
 - Device-aware Windows GameInput Xbox/XInput provider (0.2.4 development only),
   physical-device verification, receiver distinction, and capability-aware feedback.
 - About/support hub and a public setup, compatibility, troubleshooting and update wiki.
+- Reviewed profile import/export and a central changelog (0.2.4 development only).
 - Explicit signed update checks/downloads/installations with channel filtering.
 - Forgejo draft release tooling with checksums and tagged-source provenance.
 
@@ -33,7 +34,7 @@
 - Calibrated gyro and touchpad mappings.
 - Adaptive trigger configuration with capability checks.
 - Native DualSense audio/haptics path, tested game by game.
-- Per-game activation and profile import/export.
+- Per-game activation.
 - Tray, autostart, and low-power idle behavior.
 
 ## Public distribution
@@ -45,3 +46,12 @@
 - Downloads and documentation on checkpointzero.net/zeropad.
 
 No release dates or universal compatibility claims until tested.
+
+## Next priorities
+
+1. Validate physical Xbox/XInput and DS4 hardware, including disconnect and rumble.
+2. Add guided HidHide readiness checks to help resolve double input.
+3. Save feedback preferences per controller, then add optional battery alerts.
+4. Add tray controls and explicit startup preferences.
+
+Features ship with updates to the user guide, wiki, changelog and verification record.

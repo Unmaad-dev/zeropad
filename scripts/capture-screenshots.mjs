@@ -119,8 +119,14 @@ try {
     .screenshot({ path: "docs/screenshots/readme-feedback.png" });
   await page.setViewportSize({ width: 1440, height: 1080 });
   await page.getByRole("button", { name: "Xbox mode help" }).click();
+  await page.getByRole("button", { name: "Profiles", exact: true }).click();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "docs/screenshots/profile-sharing.png" });
   await page
-    .getByRole("button", { name: "Edit active profile", exact: true })
+    .locator(".profile-card")
+    .first()
+    .getByRole("button", { name: "Edit profile", exact: true })
     .click();
   await page
     .getByRole("heading", { name: "Edit profile", exact: true })

@@ -2,6 +2,7 @@ mod effects;
 mod engine;
 mod native_input;
 mod output;
+mod profile_transfer;
 mod profiles;
 mod updates;
 
@@ -96,6 +97,7 @@ async fn stop_rumble(device_id: String, app: AppHandle) -> Result<(), String> {
 pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
         .setup(|app| {
@@ -111,6 +113,8 @@ pub fn run() {
             stop_output,
             set_active_profile,
             save_profile,
+            profile_transfer::import_profile,
+            profile_transfer::export_profile,
             delete_profile,
             configure_feedback,
             test_rumble,

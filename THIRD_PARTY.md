@@ -3,6 +3,8 @@
 ZeroPad's original code is MIT licensed. Dependencies retain their upstream licenses.
 
 - Tauri: MIT / Apache-2.0 — https://github.com/tauri-apps/tauri
+- Tauri dialog plugin (native file selection): MIT / Apache-2.0 — https://github.com/tauri-apps/plugins-workspace
+- rfd (dialog plugin dependency): MIT — https://github.com/PolyMeilex/rfd
 - Tauri updater plugin: MIT / Apache-2.0 — https://github.com/tauri-apps/plugins-workspace
 - reqwest: MIT / Apache-2.0 — https://github.com/seanmonstar/reqwest
 - minisign-verify: MIT — https://github.com/jedisct1/rust-minisign-verify

@@ -14,7 +14,7 @@ import {
 import { cn } from "cn";
 import { Brand } from "@/components/brand";
 import { Hud, StatusDot } from "@/components/hud";
-import { desktop, openLink } from "@/lib/bridge";
+import { desktop } from "@/lib/bridge";
 import { useTheme, type ThemePreference } from "@/lib/theme";
 import type { Snapshot } from "@/lib/types";
 
@@ -35,6 +35,7 @@ export function TitleBar({
   busy,
   onStop,
   onShowOutput,
+  onHome,
 }: {
   crumbs: string[];
   snapshot: Snapshot | null;
@@ -42,6 +43,7 @@ export function TitleBar({
   busy: boolean;
   onStop: () => void;
   onShowOutput: () => void;
+  onHome: () => void;
 }) {
   const running = Boolean(snapshot?.outputDeviceId);
   const maximized = useMaximized();
@@ -61,18 +63,16 @@ export function TitleBar({
     >
       {/* Brand, over the sidebar */}
       <div className="flex w-[15.5rem] shrink-0 items-center border-r border-sidebar-border px-3">
-        <a
-          href="https://checkpointzero.net"
+        <button
+          type="button"
           data-sound=""
-          title="Checkpoint Zero"
+          title="Controllers"
+          aria-label="ZeroPad — go to Controllers"
           className="group/brand inline-flex rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-          onClick={(event) => {
-            event.preventDefault();
-            void openLink("https://checkpointzero.net");
-          }}
+          onClick={onHome}
         >
           <Brand compact />
-        </a>
+        </button>
       </div>
 
       {/* Where you are */}

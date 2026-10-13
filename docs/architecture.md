@@ -163,3 +163,14 @@ XInput-only compatibility. Unsupported devices must stay explicitly unsupported.
 Edge currently exposes standard controls. Multiple output targets, per-device
 layouts, calibrated motion/touch input, and maintained output drivers are separate
 future work. See the [roadmap](roadmap.md).
+
+## Portable profile files
+
+Profile export uses a single-profile document with format `zeropad.profile` and
+schemaVersion 1. Native file access stays in Rust behind user-selected dialogs;
+the frontend is not granted general filesystem or dialog plugin permissions.
+Exports are atomically written. Reads are bounded to 64 KiB, reject unknown fields
+and versions, and use core profile validation. Import returns data without touching
+the store or output. React opens a draft with a new ID; the ordinary validated save
+path persists it only after review. Browser preview uses the same document shape
+and a local file/download flow without hardware IPC.

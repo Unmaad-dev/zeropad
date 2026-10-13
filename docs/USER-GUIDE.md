@@ -140,3 +140,20 @@ by ZeroPad's formatter, but upstream errors may contain device paths.
 Include app version, Windows version, controller model, USB / Bluetooth,
 game / launcher, reproduction steps, and whether the monitor, Xbox mode, and
 feedback worked separately. See [TESTING.md](TESTING.md) for the hardware checklist.
+
+## Back up or share a profile (0.2.4 development)
+
+This feature is not in the public 0.2.3 installer yet.
+
+- Choose **Export** on a saved profile to save one layout as a JSON file.
+- Choose **Import profile** and select that file. Review the new draft, rename it
+  if needed, then **Save profile**. Cancel leaves your saved layouts untouched.
+- Import makes a copy with a new ID. It does not replace Everyday or another
+  layout, select the profile, or start Xbox mode. Choose **Use** separately.
+- Files include mappings and deadzones; lights, rumble, device identifiers and
+  per-game settings are not included. Malformed, oversized (over 64 KiB), unknown
+  field and future-version files are rejected without changing the original.
+
+The ZeroPad logo returns to Controllers. Visit Checkpoint Zero from **About**.
+
+![Profile import and export controls](screenshots/profile-sharing.png)

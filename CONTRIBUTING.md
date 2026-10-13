@@ -76,3 +76,11 @@ virtual output, and physical feedback results. Use the [testing checklist](docs/
 
 Review diagnostics for device paths and personal details before sharing.
 Never post serial numbers, tokens, or credentials.
+
+## Document features as they land
+
+Every user-facing feature or controller-support change must update the relevant
+user guide, docs/wiki chapter, roadmap, CHANGELOG.md under Unreleased, and
+verification record in the same change. Separate implemented support from physical
+hardware validation and released features from development builds. On publication,
+move the matching changelog entries to the released version and publish the wiki.

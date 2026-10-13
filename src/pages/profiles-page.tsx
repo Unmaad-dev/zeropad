@@ -1,9 +1,25 @@
-import { Check, Copy, Layers2, Plus, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  Download,
+  Upload,
+  Check,
+  Copy,
+  Layers2,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Frame, Hud, Stat } from "@/components/hud";
 import { PageHeader } from "@/components/page-header";
-import { activateProfile, desktop, saveProfile } from "@/lib/bridge";
+import {
+  activateProfile,
+  desktop,
+  saveProfile,
+  importProfile,
+  exportProfile,
+} from "@/lib/bridge";
+import { readProfileFile } from "@/lib/profile-transfer";
 import { remapCount } from "@/lib/controls";
 import { playSound } from "@/lib/sounds";
 import type { Profile, Snapshot } from "@/lib/types";
@@ -26,6 +42,11 @@ export function ProfilesPage({
   onNew: () => void;
   onDelete: (profile: Profile) => void;
 }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState("");
+  function review(profile: Profile | null) {
+    if (profile) onEdit({ ...profile, id: crypto.randomUUID() });
+  }
   return (
     <div className="space-y-6">
       <PageHeader
@@ -33,13 +54,48 @@ export function ProfilesPage({
         title="Profiles"
         description="One layout works on any controller. Switch anytime, even mid-game."
         actions={
-          <Button onClick={onNew}>
-            <Plus />
-            New profile
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                setNotice("");
+                if (desktop)
+                  void run(async () => review(await importProfile()));
+                else fileInput.current?.click();
+              }}
+            >
+              <Upload />
+              Import profile
+            </Button>
+            <Button disabled={busy} onClick={onNew}>
+              <Plus />
+              New profile
+            </Button>
+          </div>
         }
       />
 
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        aria-label="Import profile file"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void run(async () => review(await readProfileFile(file)));
+        }}
+      />
+      {notice && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {notice}
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Import opens a new draft to review. Export backs up one layout.
+      </p>
       <div className="flex items-center justify-between">
         <Hud>
           {snapshot.profiles.length} saved{" "}
@@ -138,6 +194,26 @@ export function ProfilesPage({
                   </Button>
                 )}
                 <span className="flex-1" />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Export ${profile.name}`}
+                  title="Export profile"
+                  disabled={busy}
+                  onClick={() => {
+                    setNotice("");
+                    void run(async () => {
+                      if (await exportProfile(profile))
+                        setNotice(
+                          desktop
+                            ? "Profile exported."
+                            : "Profile download started.",
+                        );
+                    });
+                  }}
+                >
+                  <Download />
+                </Button>
                 <Button
                   variant="ghost"
                   size="icon-sm"

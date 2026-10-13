@@ -53,10 +53,11 @@ are still in progress. [Release notes and checksums](https://git.checkpointzero.
 
 **Next development build (0.2.4):** Xbox and compatible XInput input, profiles, and
 supported rumble are implemented through Windows GameInput. Physical testing is
-pending; this support is **not in the published 0.2.3 installer**.
+pending. Reviewed profile import/export is also available in development. These
+features are **not in the published 0.2.3 installer**.
 Nintendo and unrecognized generic controllers are planned.
 Adaptive triggers, advanced DualSense haptics, and gyro mapping are not available yet.
-[Full feature details](docs/CONTROLLER-FEATURES.md) · [Roadmap](docs/roadmap.md)
+[Full feature details](docs/CONTROLLER-FEATURES.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md)
 
 ## Updates
 
@@ -65,7 +66,7 @@ ZeroPad verifies the update signature before offering installation.
 You confirm installation separately; controller output stops safely, and saved profiles are kept.
 
 Downloads are hosted on Cloudflare. Source and release notes live on
-[Checkpoint Zero Forge](https://git.checkpointzero.net/coldweather/zeropad).
+[CheckpointSource](https://git.checkpointzero.net/coldweather/zeropad).
 
 ## Help & contribute
 

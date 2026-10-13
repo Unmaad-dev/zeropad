@@ -11,8 +11,21 @@ The default layout is **Everyday**. Button labels use position: South means Cros
 
 Increase a deadzone just enough to stop stick drift. Large deadzones reduce fine control. Use the live input monitor to compare raw movement and your mapped result.
 
-Profiles are stored locally and survive app updates. The active profile is selected for the current session; automatic per-game switching, profile import/export, and per-controller assignment are planned.
+Profiles are stored locally and survive app updates. The active profile is selected for the current session; automatic per-game switching and per-controller assignment are planned.
 
 Lightbar and rumble settings belong to the current controller connection; they are separate from mapping profiles and reset after reconnect or restart. [Feedback settings](Lights-and-vibration).
 
 [Back to help](Home) · [Fix a game that ignores mappings](Troubleshooting)
+
+## Back up or share a profile (0.2.4 development)
+
+This feature is not in the public 0.2.3 installer yet.
+
+- Choose **Export** on a saved profile to save one layout as a JSON file.
+- Choose **Import profile** and select that file. Review the new draft, rename it
+  if needed, then **Save profile**. Cancel leaves your saved layouts untouched.
+- Import makes a copy with a new ID. It does not replace Everyday or another
+  layout, select the profile, or start Xbox mode. Choose **Use** separately.
+- Files include mappings and deadzones; lights, rumble, device identifiers and
+  per-game settings are not included. Malformed, oversized (over 64 KiB), unknown
+  field and future-version files are rejected without changing the original.
