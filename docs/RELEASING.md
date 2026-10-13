@@ -108,3 +108,19 @@ node scripts/native-smoke.mjs --download
 This downloads through the real native updater and verifies its signature. It
 opens and cancels the install confirmation; actual installation/restart must be
 exercised separately. Clear those two environment variables afterwards.
+
+## CDN verification
+
+Existence checks use unique probe query strings so a missing file cannot cache a
+404 at the public download URL. Large-object verification downloads bounded ranges,
+checks the ETag and byte ranges, retries interrupted transfers, and hashes the
+complete installer. It never skips checksum validation to publish a release.
+
+If the public URL was visited before its upload and still returns a cached 404,
+purge that one URL in Cloudflare and retry. A publisher without Cache Purge
+permission cannot perform that purge through the API. Update public README links
+after publication so visitors see an available release.
+
+The 0.2.3 public release and real installed-version update results are recorded in
+[verification](verification.md). The remote Windows CI runner is still a separate
+setup step; local release commands are operational.

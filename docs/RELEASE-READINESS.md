@@ -1,5 +1,17 @@
 # Release readiness
 
+## Published alpha status — 2026-10-13
+
+**0.2.3 alpha 1 is available from Cloudflare.** Native startup, the exact installer
+upgrade, and a real installed 0.2.2 → 0.2.3 update passed, including signature
+verification, installation consent, automatic restart, and profile preservation.
+See the [current verification record](verification.md).
+
+This is still an alpha. The isolated development-PC install is not a clean-PC
+test. Dedicated DS4/Edge hardware coverage, Windows Authenticode signing,
+broader recovery/game checks, and a maintained output backend remain open.
+The earlier assessment below records the state before this release.
+
 Assessment date: **2026-10-12**. Reviewed source: the latest controller UI and
 documentation plus the signed updater/release tooling. App version: **0.2.2 alpha**.
 

@@ -1,6 +1,6 @@
 # Using ZeroPad
 
-ZeroPad 0.2.0 is a Windows x64 alpha. Start with a supported DualSense or official
+ZeroPad 0.2.3 is a Windows x64 alpha. [Download the Windows installer](https://downloads.checkpointzero.net/zeropad/v0.2.3-alpha.1/ZeroPad_0.2.3_x64-setup.exe) and run setup; it includes WebView2 and an optional, explicitly approved ViGEmBus driver wizard. Start with a supported DualSense or official
 DualShock 4. Edge support covers standard controls; dedicated Edge testing is pending.
 
 ## Connect and play

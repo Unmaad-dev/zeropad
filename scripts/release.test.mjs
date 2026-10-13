@@ -504,3 +504,93 @@ test("failed R2 verification cannot attach downloads or publish the draft", asyn
     f.cleanup();
   }
 });
+
+import { verifyPublicAsset } from "./lib/download-asset.mjs";
+test("ranged Cloudflare verification retries interrupted parts and hashes the complete file", async () => {
+  const bytes = Buffer.alloc(9 * 1048576, 42),
+    etag = '"fixture"';
+  let failures = 0,
+    ranges = 0;
+  const request = async (url, options) => {
+    if (options.method === "HEAD")
+      return new Response(null, {
+        headers: { "content-length": String(bytes.length), etag },
+      });
+    assert.equal(options.headers["If-Match"], etag);
+    const [, start, end] = /bytes=(\d+)-(\d+)/
+      .exec(options.headers.Range)
+      .map(Number);
+    ranges++;
+    if (failures++ === 0) throw new Error("connection interrupted");
+    return new Response(bytes.subarray(start, end + 1), {
+      status: 206,
+      headers: {
+        etag,
+        "content-range": "bytes " + start + "-" + end + "/" + bytes.length,
+      },
+    });
+  };
+  assert.equal(
+    await verifyPublicAsset(
+      "https://downloads.test/setup.exe",
+      sha256(bytes),
+      request,
+    ),
+    true,
+  );
+  assert.equal(ranges, 3);
+});
+test("a changed Cloudflare object or payload fails verification", async () => {
+  const bytes = Buffer.alloc(9 * 1048576, 42);
+  const request = async (url, options) => {
+    if (options.method === "HEAD")
+      return new Response(null, {
+        headers: { "content-length": String(bytes.length), etag: '"original"' },
+      });
+    return new Response(null, { status: 412 });
+  };
+  await assert.rejects(
+    verifyPublicAsset(
+      "https://downloads.test/setup.exe",
+      sha256(bytes),
+      request,
+    ),
+    /changed|invalid range/,
+  );
+  const small = async (url, options) =>
+    options.method === "HEAD"
+      ? new Response(null, {
+          headers: { "content-length": "7", etag: '"small"' },
+        })
+      : new Response("altered");
+  assert.equal(
+    await verifyPublicAsset(
+      "https://downloads.test/file",
+      sha256(Buffer.from("correct")),
+      small,
+    ),
+    false,
+  );
+});
+test("R2 existence probes never request the canonical download URL", async () => {
+  const file = { name: "setup.exe", sha256: sha256(Buffer.from("verified")) };
+  const probes = [];
+  const request = async (url, options) => {
+    if (options.method === "HEAD") {
+      probes.push(String(url));
+      assert.ok(new URL(url).searchParams.get("zeropad_probe"));
+      return new Response(null);
+    }
+    assert.equal(String(url), storageUrl(storage, "v0.2.1-alpha.1", file.name));
+    return new Response("verified");
+  };
+  for (let i = 0; i < 2; i++)
+    await uploadR2({
+      storage,
+      tag: "v0.2.1-alpha.1",
+      file,
+      folder: ".",
+      request,
+    });
+  assert.notEqual(probes[0], probes[1]);
+});

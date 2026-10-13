@@ -42,8 +42,10 @@ repositories or the Forgejo account profile.
 ## Releases and Windows CI
 
 Follow [RELEASING.md](RELEASING.md) to build signed installers, upload drafts,
-test the exact package, and publish it. Forgejo release attachments are persistent
-downloads. Do not use temporary CI artifacts as the updater's distribution path.
+test the exact package, and publish it. Installers live in the dedicated Cloudflare
+R2 bucket at `downloads.checkpointzero.net`; Forgejo lists them as external release
+attachments and serves the small update manifest and checksums. Do not use temporary
+CI artifacts as the updater's distribution path.
 
 [Windows verification](../.forgejo/workflows/verify.yml) runs formatting,
 frontend and Rust checks, browser workflows, release-tool tests, and the

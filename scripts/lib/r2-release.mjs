@@ -1,4 +1,5 @@
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { verifyAsset } from "./download-asset.mjs";
 
@@ -13,7 +14,10 @@ export async function uploadR2({
   onProgress = () => {},
 }) {
   const url = storageUrl(storage, tag, file.name);
-  const existing = await request(url, { method: "HEAD", redirect: "error" });
+  // A pre-upload 404 must never poison the public installer URL in CDN caches.
+  const probe = new URL(url);
+  probe.searchParams.set("zeropad_probe", randomUUID());
+  const existing = await request(probe, { method: "HEAD", redirect: "error" });
   if (existing.ok) {
     onProgress("Verifying immutable R2 artifact: " + file.name);
     if (!(await verifyAsset(url, {}, file.sha256, request)))

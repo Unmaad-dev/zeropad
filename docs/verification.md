@@ -3,6 +3,55 @@
 Synthetic tests, browser previews, native smoke checks, and manual hardware
 reports provide different levels of evidence. They are recorded separately here.
 
+## Public Cloudflare release — 2026-10-13
+
+**ZeroPad 0.2.3 alpha 1 is published.** The installer was built from clean tagged
+source `3c8ca2b004f203ed01f218ec1eebab6041584f31` (`v0.2.3-alpha.1`).
+
+- Dedicated Cloudflare R2 bucket: `zeropad-releases`.
+- Public HTTPS installer:
+  [Windows x64 download](https://downloads.checkpointzero.net/zeropad/v0.2.3-alpha.1/ZeroPad_0.2.3_x64-setup.exe).
+- Installer size: **224,382,721 bytes** (213.99 MiB).
+- SHA-256: `a5d5cebb4dfbdbbe540f56f5d0639c55c2a8079cc611f49b06b571d3144cbaae`.
+- The complete public download matched the local checksum. All seven release
+  artifacts were verified before publication.
+- Anonymous Forgejo release and update manifest access passed. The repository
+  installer URL returns HTTP 303 to Cloudflare, preserving older updater clients.
+- Live Edge checks confirmed that both the landing page and rendered README
+  expose the Cloudflare installer without sign-in or browser errors.
+
+Windows installation and update checks passed in an isolated installation folder
+on the development PC:
+
+1. Installed the verified older 0.2.2 package.
+2. Saved a temporary profile, upgraded with the exact 0.2.3 installer, and checked
+   that the saved file bytes/settings were preserved.
+3. Reinstalled 0.2.2 for a real native update exercise.
+4. Discovered the published 0.2.3 update through its normal in-app update flow.
+5. Downloaded and verified the full signed installer in **34.2 seconds** on this
+   connection. The earlier successful download took 35.7 seconds.
+6. Opened and cancelled installation consent, then confirmed installation.
+7. Verified automatic restart into 0.2.3, preserved profile bytes/settings,
+   Xbox mode off, and no further update offered.
+8. Restored the original profile storage and removed the temporary installation.
+
+Also passed: frontend build, 10 frontend tests, four browser workflows, Rust
+formatting/clippy, 41 Rust tests, 16 release-tool tests, three website download
+tests, formatting, and the production dependency audit (zero advisories).
+The default native 0.2.3 startup, IPC, update check, missing-device rejection,
+unverified-install rejection, and quiet background discovery checks passed.
+
+No physical controller was connected during this release run. Earlier hardware
+and user gameplay evidence remains separate below. Clean-PC setup without
+WebView2/ViGEmBus, dedicated DS4/Edge hardware tests, and active-game update
+shutdown coverage still require independent testing. Windows Authenticode signing
+and a maintained output backend remain stable-release priorities.
+
+The initial pre-upload existence check caused a cached 404 at the installer URL;
+that single URL was purged. Existence checks now use unique probe URLs. Hosted
+verification retries bounded, ETag-checked ranges after interrupted transfers
+and checks the complete SHA-256. Published artifacts were never replaced.
+
 ## Updater and release review — 2026-10-12
 
 App version: **0.2.2 alpha**. Added the Forgejo release adapter, explicit native
@@ -150,7 +199,7 @@ snapshot or latest UI. Rebuild from the clean release commit before publication.
 Other historical archives may remain locally; they are not supported download
 candidates just because they have the same version.
 
-No fresh-PC installation or remote release publication is recorded.
+At the time of that earlier review, no fresh-PC installation or remote release publication was recorded.
 
 ## Coverage still required
 
