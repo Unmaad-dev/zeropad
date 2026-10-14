@@ -21,12 +21,11 @@ import {
 import { ControllerFeedback } from "@/components/controller-feedback";
 import { ControllerThumb } from "@/components/controller-diagram";
 import { lightbarLook } from "@/lib/feedback";
-import { ControllerStage, type StageView } from "@/components/controller-stage";
+import { ControllerStage } from "@/components/controller-stage";
 import {
   ButtonBoard,
   StickScope,
   TriggerMeter,
-  shownState,
   triggerNames,
 } from "@/components/input-monitor";
 import { Hud, Panel, Stat, StatusDot } from "@/components/hud";
@@ -67,7 +66,6 @@ export function ControllerPage({
   onEditProfile: () => void;
   onOpenDiagnostics: () => void;
 }) {
-  const [view, setView] = useState<StageView>("controller");
   // Lights & vibration edits, shared with the stage so the colour previews live.
   const [feedbackDraft, setFeedbackDraft] = useState<FeedbackSettings | null>(
     null,
@@ -137,11 +135,8 @@ export function ControllerPage({
 
       <ControllerStage
         device={device}
-        state={shownState(device.state, device.mappedState, view)}
-        view={view}
-        onViewChange={setView}
+        state={device.state}
         preview={preview}
-        profileName={profile.name}
         light={lightbarLook(feedbackDraft ?? device.feedback)}
         rumbling={device.rumbleActive}
         dock={
@@ -155,6 +150,19 @@ export function ControllerPage({
               outputSince={outputSince}
               onEditProfile={onEditProfile}
               onOpenDiagnostics={onOpenDiagnostics}
+            />
+          )
+        }
+        tray={
+          descriptor.feedbackSupported && (
+            <ControllerFeedback
+              key={descriptor.id}
+              draft={feedbackDraft}
+              onDraftChange={setFeedbackDraft}
+              device={device}
+              preview={preview}
+              busy={busy}
+              run={run}
             />
           )
         }
@@ -175,18 +183,6 @@ export function ControllerPage({
             />
           </div>
         </Panel>
-      )}
-
-      {descriptor.feedbackSupported && (
-        <ControllerFeedback
-          key={descriptor.id}
-          draft={feedbackDraft}
-          onDraftChange={setFeedbackDraft}
-          device={device}
-          preview={preview}
-          busy={busy}
-          run={run}
-        />
       )}
 
       {/* ── Input monitor ── */}
@@ -224,7 +220,7 @@ export function ControllerPage({
           </div>
           <div className="mt-6 border-t border-border/60 pt-5">
             <ButtonBoard
-              pressed={(view === "game" ? mapped : raw).buttons}
+              pressed={raw.buttons}
               family={family}
               mappings={profile.mappings}
             />

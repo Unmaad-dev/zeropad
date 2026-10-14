@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import {
   lazy,
   Suspense,
@@ -24,36 +23,31 @@ import type { ControllerButton, DeviceSnapshot, InputState } from "@/lib/types";
 
 /*
  * The controller on a stage, like a design plate: rendered on one side, drawn on paper on
- * the other, with labelled callouts to its parts and their live values, and a strip
- * along the bottom of whatever is being held.
+ * the other, with labelled callouts to its parts and their live values, a strip of
+ * whatever is being held, and a tray of controls for the controller itself.
  */
-
-export type StageView = "controller" | "game";
 
 export function ControllerStage({
   device,
   state,
-  view,
-  onViewChange,
   preview,
-  profileName,
   light = null,
   rumbling = false,
   dock,
+  tray,
 }: {
   device: DeviceSnapshot;
-  /** What to draw: raw input, or input after the profile. */
+  /** What the controller is doing right now. */
   state: InputState | null;
-  view: StageView;
-  onViewChange: (view: StageView) => void;
   preview: boolean;
-  profileName: string;
   /** The lightbar as configured (or being previewed). */
   light?: LightbarLook | null;
   /** The controller is vibrating right now: the drawing shakes with it. */
   rumbling?: boolean;
   /** Xbox controller mode, floating in the plate's bottom-right corner. */
   dock?: ReactNode;
+  /** Controls along the bottom of the plate: lights and vibration. */
+  tray?: ReactNode;
 }) {
   const { descriptor } = device;
   const family = descriptor.family;
@@ -90,7 +84,7 @@ export function ControllerStage({
       {/* The drawing's paper, a soft overhead light, and a vignette */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
+        className="dither pointer-events-none absolute inset-0 -z-10"
       >
         {supported && (
           <div
@@ -102,16 +96,10 @@ export function ControllerStage({
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_58%,color-mix(in_oklch,var(--stage),black_45%))] opacity-60 dark:opacity-100" />
       </div>
 
-      <header className="flex items-center justify-between gap-3 px-4 pt-4">
-        <ViewSwitch view={view} onChange={onViewChange} />
-        <span className="inline-flex items-center gap-2 text-right">
-          <Hud className="hidden text-[10px] @2xl/stage:inline">
-            {view === "game" ? `Through “${profileName}”` : "Raw input"}
-          </Hud>
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-background/50 px-2 py-1 font-hud text-[10px] font-bold tracking-[0.18em] uppercase">
-            <StatusDot tone={live ? "success" : "muted"} live={live} />
-            {preview ? "Sample" : live ? "Live" : "Idle"}
-          </span>
+      <header className="flex items-center gap-3 px-4 pt-4">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-background/50 px-2 py-1 font-hud text-[10px] font-bold tracking-[0.18em] uppercase">
+          <StatusDot tone={live ? "success" : "muted"} live={live} />
+          {preview ? "Sample" : live ? "Live" : "Idle"}
         </span>
       </header>
 
@@ -141,13 +129,13 @@ export function ControllerStage({
             className="absolute inset-0"
           />
         </Suspense>
-      </div>
 
-      {dock && (
-        <div ref={dockRef} className="absolute right-4 bottom-[3.75rem] z-20">
-          {dock}
-        </div>
-      )}
+        {dock && (
+          <div ref={dockRef} className="absolute right-4 bottom-3 z-20">
+            {dock}
+          </div>
+        )}
+      </div>
 
       <footer className="flex items-center gap-3 border-t border-border/60 bg-background/40 px-4 py-2.5 backdrop-blur-sm">
         <Hud className="text-[10px]">Held</Hud>
@@ -171,54 +159,9 @@ export function ControllerStage({
           {hex4(descriptor.vendorId)}:{hex4(descriptor.productId)}
         </code>
       </footer>
-    </section>
-  );
-}
 
-function ViewSwitch({
-  view,
-  onChange,
-}: {
-  view: StageView;
-  onChange: (view: StageView) => void;
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label="Show"
-      className="relative inline-grid grid-cols-2 rounded-lg border border-border/80 bg-background/70 p-0.5"
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-foreground shadow-[0_2px_0_rgba(0,0,0,.45)] transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)]",
-          view === "game" && "translate-x-full",
-        )}
-      />
-      {(
-        [
-          ["controller", "Controller"],
-          ["game", "Game sees"],
-        ] as const
-      ).map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          role="tab"
-          data-sound="tab"
-          aria-selected={view === value}
-          onClick={() => onChange(value)}
-          className={cn(
-            "relative z-10 h-7 px-3 font-hud text-[11px] font-semibold tracking-[0.14em] whitespace-nowrap uppercase transition-colors duration-200",
-            view === value
-              ? "text-background"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+      {tray}
+    </section>
   );
 }
 

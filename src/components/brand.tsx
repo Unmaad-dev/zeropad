@@ -102,7 +102,8 @@ export function Brand({
         size={compact ? 26 : 30}
         className="transition-[rotate,scale] duration-500 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover/brand:scale-110 group-hover/brand:-rotate-[8deg]"
       />
-      <span className="flex flex-col leading-none">
+      {/* Left-aligned: inside a button, text would otherwise centre */}
+      <span className="flex flex-col items-start text-left leading-none">
         <span className="font-hud text-[17px] font-bold tracking-[0.06em] uppercase">
           Zero
           <span className="text-muted-foreground transition-colors duration-300 group-hover/brand:text-primary">

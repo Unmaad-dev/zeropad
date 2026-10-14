@@ -94,9 +94,6 @@ type Palette = {
   ink: number;
   /** Held buttons, in both halves. */
   accent: number;
-  /** The render side's pencil: loose strokes, and the outline. */
-  sketch: number;
-  outline: number;
   ground: number;
   shadow: number;
   exposure: number;
@@ -104,36 +101,32 @@ type Palette = {
 };
 
 const PALETTES: Record<Theme, Palette> = {
-  // A graphite pad either way: chalky pencil over it on the slate, dark ink on paper
+  // A deep, slightly cool black either way, with dark ink on the paper side
   dark: {
-    shell: 0x3b4047,
-    core: 0x1c1f23,
-    pad: 0x2f3339,
-    key: 0x17191c,
-    stick: 0x1c1e22,
-    well: 0x0e0f11,
+    shell: 0x24262b,
+    core: 0x0c0d10,
+    pad: 0x1a1c20,
+    key: 0x0b0c0e,
+    stick: 0x0f1013,
+    well: 0x050506,
     symbol: 0xa3adb7,
     ink: 0xc4cfda,
     accent: 0x5cc8ff,
-    sketch: 0xd5dde5,
-    outline: 0x8a96a2,
     ground: 0x14171b,
     shadow: 0.45,
     exposure: 1.05,
     additiveGlow: true,
   },
   light: {
-    shell: 0x3b4047,
-    core: 0x1c1f23,
-    pad: 0x2f3339,
-    key: 0x17191c,
-    stick: 0x1c1e22,
-    well: 0x0e0f11,
+    shell: 0x24262b,
+    core: 0x0c0d10,
+    pad: 0x1a1c20,
+    key: 0x0b0c0e,
+    stick: 0x0f1013,
+    well: 0x050506,
     symbol: 0xb3bcc5,
     ink: 0x2a2826,
     accent: 0x0a84d6,
-    sketch: 0xe4e8ec,
-    outline: 0x15171a,
     ground: 0x8d929a,
     shadow: 0.24,
     exposure: 1.12,
@@ -167,11 +160,9 @@ const tone = {
   accent: new THREE.Color(),
   paper: new THREE.Color(),
   symbol: new THREE.Color(),
-  sketch: new THREE.Color(),
-  outline: new THREE.Color(),
 };
 
-/** Smooth 3D value noise, shared by the pencil shaders. */
+/** Smooth 3D value noise, for the drawing's outline. */
 const NOISE_GLSL = /* glsl */ `
 float zpHash( vec3 p ) {
   p = fract( p * 0.3183099 + 0.1 );
@@ -312,9 +303,11 @@ function Scene({
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(0x000000, 0);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // Neutral keeps the plastic's own colour; dithering keeps dark glows from banding
+    renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Blurred rather than sampled, so the floor shadow is smooth, not speckled
+    renderer.shadowMap.type = THREE.VSMShadowMap;
     renderer.localClippingEnabled = true;
     canvasHost.appendChild(renderer.domElement);
     renderer.domElement.style.display = "block";
@@ -331,15 +324,15 @@ function Scene({
     scene.environment = track(
       pmrem.fromScene(new RoomEnvironment(), 0.04).texture,
     );
-    scene.environmentIntensity = 0.16;
+    scene.environmentIntensity = 0.24;
 
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 
     // Light: sky/ground, a soft key from above-front that casts the floor shadow,
     // a pale rim from behind for the silhouette, and a weak fill.
-    const hemisphere = new THREE.HemisphereLight(0xe6eaee, 0x14171b, 0.65);
+    const hemisphere = new THREE.HemisphereLight(0xe6eaee, 0x14171b, 0.28);
     scene.add(hemisphere);
-    const key = new THREE.DirectionalLight(0xfff6ec, 2);
+    const key = new THREE.DirectionalLight(0xfff6ec, 2.6);
     key.position.set(-2.5, 8, 3);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
@@ -347,7 +340,8 @@ function Scene({
     key.shadow.camera.right = 5;
     key.shadow.camera.top = 5;
     key.shadow.camera.bottom = -5;
-    key.shadow.radius = 8;
+    key.shadow.radius = 14;
+    key.shadow.blurSamples = 24;
     key.shadow.bias = -0.0005;
     scene.add(key);
     const rim = new THREE.DirectionalLight(0xc9dcec, 2.1);
@@ -373,7 +367,9 @@ function Scene({
     model.add(barLight);
 
     // Floor: a soft contact shadow, and a faint pool of the lightbar's colour
-    const shadowMaterial = track(new THREE.ShadowMaterial({ opacity: 0.42 }));
+    const shadowMaterial = track(
+      new THREE.ShadowMaterial({ opacity: 0.42, dithering: true }),
+    );
     const shadowFloor = new THREE.Mesh(
       track(new THREE.PlaneGeometry(16, 10)),
       shadowMaterial,
@@ -391,6 +387,7 @@ function Scene({
         opacity: 0.12,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        dithering: true,
       }),
     );
     const floorGlow = new THREE.Mesh(
@@ -1144,9 +1141,9 @@ type Tintable = { color: THREE.Color };
 type Kit = ReturnType<typeof makeKit>;
 
 /**
- * Each part is drawn twice. On the render side: a matte solid with a pencil outline and
- * pencil creases over it, like a white pencil drawing over a render. On the drawing side: a paper fill (so lines behind it hide) with
- * a clean ink outline round its silhouette and its creases.
+ * Each part is drawn twice. On the render side: a solid plastic part, lit like the
+ * real thing. On the drawing side: a paper fill (so lines behind it hide)
+ * with a clean ink outline round its silhouette and its creases.
  */
 function makeKit(track: Track) {
   const keepLeft = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
@@ -1155,110 +1152,51 @@ function makeKit(track: Track) {
     [];
   const fills: THREE.MeshBasicMaterial[] = [];
   const inks: Tintable[] = [];
-  const sketches: Tintable[] = [];
-  const outlines: Tintable[] = [];
   const marks: THREE.LineBasicMaterial[] = [];
   const glows: THREE.SpriteMaterial[] = [];
 
-  function lineMaterial(
-    opacity: number,
-    side: "drawing" | "render" = "drawing",
-    offset = 0,
-  ) {
+  function lineMaterial(opacity: number) {
     const material = track(
       new THREE.LineBasicMaterial({
         transparent: true,
         opacity,
         depthWrite: false,
-        clippingPlanes: [side === "drawing" ? keepRight : keepLeft],
+        clippingPlanes: [keepRight],
         toneMapped: false,
       }),
     );
-    if (side === "render") pencil(material, offset);
-    (side === "drawing" ? inks : sketches).push(material);
+    inks.push(material);
     return material;
   }
 
   /**
-   * A pencil line: grain along its length where the lead skips, and nudged a fraction of
-   * a pixel on screen so a second pass doubles it like a retraced stroke.
+   * The drawing's outline: the back faces, pushed out along the normals. Its weight
+   * swells and thins along the edge like a pen under changing pressure (fixed to the
+   * part, so it holds still as it turns).
    */
-  function pencil(material: THREE.LineBasicMaterial, offset: number) {
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.strokeOffset = {
-        value: new THREE.Vector2(offset, -offset * 0.7),
-      };
-      shader.vertexShader =
-        "uniform vec2 strokeOffset;\nvarying vec3 vStroke;\n" +
-        shader.vertexShader.replace(
-          "#include <project_vertex>",
-          "#include <project_vertex>\n\tvStroke = position;\n\tgl_Position.xy += strokeOffset * gl_Position.w;",
-        );
-      shader.fragmentShader =
-        `${NOISE_GLSL}\nvarying vec3 vStroke;\n` +
-        shader.fragmentShader.replace(
-          "#include <opaque_fragment>",
-          "#include <opaque_fragment>\n\tgl_FragColor.a *= 0.3 + 0.7 * smoothstep( 0.28, 0.68, zpNoise( vStroke * 48.0 ) );",
-        );
-    };
-    material.customProgramCacheKey = () => "zeropad-pencil";
-  }
-
-  /**
-   * An outline: the back faces, pushed out along the normals. Its weight swells and
-   * thins along the edge like a pen under changing pressure (fixed to the part, so it
-   * holds still as it turns); on the render side the pencil also skips here and there.
-   */
-  function hullMaterial(width: number, side: "drawing" | "render") {
+  function hullMaterial(width: number) {
     const material = track(
       new THREE.MeshBasicMaterial({
         side: THREE.BackSide,
-        clippingPlanes: [side === "drawing" ? keepRight : keepLeft],
+        clippingPlanes: [keepRight],
         toneMapped: false,
       }),
     );
-    const [thin, thick] = side === "drawing" ? [0.7, 1.25] : [0.3, 1.6];
+    const [thin, thick] = [0.7, 1.25];
     material.onBeforeCompile = (shader) => {
       shader.uniforms.hullWidth = { value: width };
       shader.vertexShader =
-        `uniform float hullWidth;\nvarying vec3 vHull;\n${NOISE_GLSL}\n` +
+        `uniform float hullWidth;\n${NOISE_GLSL}\n` +
         shader.vertexShader.replace(
           "#include <begin_vertex>",
           `#include <begin_vertex>
 \tfloat pressure = mix( ${thin.toFixed(2)}, ${thick.toFixed(2)}, zpNoise( position * 5.0 ) );
-\ttransformed += normalize( normal ) * hullWidth * pressure;
-\tvHull = position;`,
+\ttransformed += normalize( normal ) * hullWidth * pressure;`,
         );
-      if (side === "render")
-        shader.fragmentShader =
-          `varying vec3 vHull;\n${NOISE_GLSL}\n` +
-          shader.fragmentShader.replace(
-            "void main() {",
-            "void main() {\n\tif ( zpNoise( vHull * 26.0 ) < 0.2 ) discard;",
-          );
     };
-    material.customProgramCacheKey = () => `zeropad-hull-${side}`;
-    (side === "drawing" ? inks : outlines).push(material);
+    material.customProgramCacheKey = () => "zeropad-hull";
+    inks.push(material);
     return material;
-  }
-
-  /** A line in pencil: two passes over the same path, the second a touch off. */
-  function sketch(
-    parent: THREE.Object3D,
-    points: THREE.Vector3[],
-    opacity: number,
-  ) {
-    const geometry = track(new THREE.BufferGeometry().setFromPoints(points));
-    const strokes: Tintable[] = [];
-    for (const [offset, fade] of [
-      [0, 1],
-      [0.0016, 0.45],
-    ]) {
-      const material = lineMaterial(opacity * fade, "render", offset);
-      parent.add(new THREE.LineSegments(geometry, material));
-      strokes.push(material);
-    }
-    return strokes;
   }
 
   return {
@@ -1267,7 +1205,7 @@ function makeKit(track: Track) {
     keepRight,
     glows,
 
-    /** A part: matte solid, sketch outline and creases, paper fill, ink lines. */
+    /** A part: a textured solid, a paper fill, and ink lines. */
     solid(
       geometry: THREE.BufferGeometry,
       role: Role,
@@ -1276,6 +1214,9 @@ function makeKit(track: Track) {
         hull = 0.016 as number | false,
         edges = 38 as number | false,
         map = null as THREE.Texture | null,
+        roughnessMap = null as THREE.Texture | null,
+        /** A coarser copy of the shape for the outline, when the solid is finely meshed. */
+        outline = null as THREE.BufferGeometry | null,
       } = {},
     ) {
       track(geometry);
@@ -1285,13 +1226,15 @@ function makeKit(track: Track) {
           roughness,
           metalness: 0,
           map,
+          roughnessMap,
           clippingPlanes: [keepLeft],
+          dithering: true,
         }),
       );
       solids.push({ material: solid, role });
       const solidMesh = new THREE.Mesh(geometry, solid);
+      // Only the floor takes the shadow: shadowing itself, the pad speckles
       solidMesh.castShadow = true;
-      solidMesh.receiveShadow = true;
       const paper = track(
         new THREE.MeshBasicMaterial({
           clippingPlanes: [keepRight],
@@ -1304,37 +1247,29 @@ function makeKit(track: Track) {
       fills.push(paper);
       group.add(solidMesh, new THREE.Mesh(geometry, paper));
       const lines: Tintable[] = [];
-      const sketched: Tintable[] = [];
-      const outlined: Tintable[] = [];
       if (hull) {
-        const welded = track(hullGeometry(geometry));
-        const ink = hullMaterial(hull, "drawing");
-        const outline = hullMaterial(hull * 0.7, "render");
-        group.add(new THREE.Mesh(welded, ink), new THREE.Mesh(welded, outline));
+        const ink = hullMaterial(hull);
+        const shape = outline ? track(outline) : geometry;
+        group.add(new THREE.Mesh(track(hullGeometry(shape)), ink));
         lines.push(ink);
-        outlined.push(outline);
       }
       if (edges) {
         const creases = track(new THREE.EdgesGeometry(geometry, edges));
         const material = lineMaterial(0.9);
         group.add(new THREE.LineSegments(creases, material));
         lines.push(material);
-        sketched.push(...sketch(group, pointsOf(creases), 0.5));
       }
       return {
         group,
         solids: [solid],
         fills: [paper],
         inks: lines,
-        sketches: sketched,
-        outlines: outlined,
       };
     },
 
     /**
-     * Lines as segment pairs: clean ink on the drawing side, where features also show
-     * hidden (dashed and faint, like a technical drawing), and loose pencil strokes on
-     * the render side.
+     * Lines as segment pairs, in ink on the drawing side, where features also show
+     * hidden (dashed and faint, like a technical drawing).
      */
     lines(
       parent: THREE.Object3D,
@@ -1346,11 +1281,6 @@ function makeKit(track: Track) {
         kind === "feature" ? 0.85 : kind === "detail" ? 0.45 : 0.13,
       );
       parent.add(new THREE.LineSegments(geometry, material));
-      sketch(
-        parent,
-        points,
-        kind === "feature" ? 0.42 : kind === "detail" ? 0.22 : 0.07,
-      );
       if (kind === "feature") {
         const hidden = track(
           new THREE.LineDashedMaterial({
@@ -1397,8 +1327,6 @@ function makeKit(track: Track) {
       tone.accent.setHex(palette.accent);
       tone.paper.copy(paper);
       tone.symbol.setHex(palette.symbol);
-      tone.sketch.setHex(palette.sketch);
-      tone.outline.setHex(palette.outline);
       if (muted) tone.ink.lerp(paper, 0.45);
       const grey = new THREE.Color(MUTED);
       for (const { material, role } of solids) {
@@ -1408,8 +1336,6 @@ function makeKit(track: Track) {
       }
       for (const material of fills) material.color.copy(paper);
       for (const material of inks) material.color.copy(tone.ink);
-      for (const material of sketches) material.color.copy(tone.sketch);
-      for (const material of outlines) material.color.copy(tone.outline);
       for (const material of marks) material.color.copy(tone.symbol);
       for (const material of glows) {
         material.blending = palette.additiveGlow
@@ -1428,8 +1354,6 @@ type Pressable = {
   solids: THREE.MeshStandardMaterial[];
   fills: THREE.MeshBasicMaterial[];
   inks: Tintable[];
-  sketches: Tintable[];
-  outlines: Tintable[];
   marks: THREE.LineBasicMaterial[];
   /** A crisp ring that pings out from the part when it's pressed. */
   glow: Ping | null;
@@ -1471,10 +1395,6 @@ function applyPress(part: Pressable, amount: number) {
   for (const paper of part.fills)
     paper.color.copy(tone.paper).lerp(tone.accent, a * 0.5);
   for (const ink of part.inks) ink.color.copy(tone.ink).lerp(tone.accent, a);
-  for (const line of part.sketches)
-    line.color.copy(tone.sketch).lerp(tone.accent, a);
-  for (const line of part.outlines)
-    line.color.copy(tone.outline).lerp(tone.accent, a);
   for (const mark of part.marks) mark.color.copy(tone.symbol).lerp(WHITE, a);
 }
 
@@ -1510,17 +1430,16 @@ function buildController(
   // The body's outline as a distance field: how far in from the edge any point is
   const bodyOutline = outlineOf(BODY, 28);
   const field = fieldOf(bodyOutline);
-  // The shells stand a little proud of the core, like the wings on a DualSense
+  // The shells stand a little proud of the core, like the wings on a DualSense. The
+  // rise is spread over a few grid cells, so its edge shades smoothly, not in steps.
   const shellFields = [LEFT_SHELL, RIGHT_SHELL].map((d) =>
     fieldOf(outlineOf(d, 16)),
   );
+  const shellDistance = bakeField((x, y) =>
+    Math.max(shellFields[0](x, y).sd, shellFields[1](x, y).sd),
+  );
   const wing = (x: number, y: number) =>
-    0.04 *
-    smoothstep(
-      -1.5,
-      4.5,
-      Math.max(shellFields[0](x, y).sd, shellFields[1](x, y).sd),
-    );
+    0.04 * smoothstep(-4, 10, shellDistance(x, y));
   const front = bodySurface(1, (x, y) => frontAmp(x, y) + wing(x, y));
   const back = bodySurface(-1, backAmp);
   const surface = (x: number, y: number, side: 1 | -1 = 1) => {
@@ -1544,13 +1463,29 @@ function buildController(
   const bodyMap = track(new THREE.CanvasTexture(bodyCanvas));
   bodyMap.colorSpace = THREE.SRGBColorSpace;
   bodyMap.anisotropy = 4;
+  const finishCanvas = document.createElement("canvas");
+  finishCanvas.width = 960;
+  finishCanvas.height = 1290;
+  paintFinish(finishCanvas);
+  const finishMap = track(new THREE.CanvasTexture(finishCanvas));
+  finishMap.anisotropy = 4;
+  // Finely meshed, so the rounded edge stays smooth in the light; the drawing's
+  // outline needs far less.
+  const bodyFaces = [
+    { surface: front, flip: false, band: 0 as const },
+    { surface: back, flip: true, band: 1 as const },
+  ];
   const body = kit.solid(
-    gridGeometry(field, bodyOutline, 5, [
-      { surface: front, flip: false, band: 0 },
-      { surface: back, flip: true, band: 1 },
-    ]),
+    gridGeometry(field, bodyOutline, 2.5, bodyFaces),
     "body",
-    { roughness: 0.84, hull: 0.03, edges: false, map: bodyMap },
+    {
+      roughness: 1,
+      hull: 0.03,
+      edges: false,
+      map: bodyMap,
+      roughnessMap: finishMap,
+      outline: gridGeometry(field, bodyOutline, 5, bodyFaces),
+    },
   );
   model.add(body.group);
 
@@ -1707,6 +1642,7 @@ function buildController(
         opacity: 0,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        dithering: true,
       }),
     );
     kit.glows.push(material);
@@ -1775,8 +1711,6 @@ function buildController(
       solids: parts.flatMap((p) => p.solids),
       fills: parts.flatMap((p) => p.fills),
       inks: [...parts.flatMap((p) => p.inks), ...inks],
-      sketches: parts.flatMap((p) => p.sketches),
-      outlines: parts.flatMap((p) => p.outlines),
       marks,
       glow,
       glowSize,
@@ -1937,8 +1871,6 @@ function buildController(
     solids: pad.solids,
     fills: pad.fills,
     inks: [padInk],
-    sketches: [],
-    outlines: [],
     marks: [],
     glow: pingRing(0, toY(128), frontZ(320, 128) + 0.04, 2.6),
     glowSize: 2.6,
@@ -1998,8 +1930,6 @@ function buildController(
       solids: parts.flatMap((part) => part.solids),
       fills: parts.flatMap((part) => part.fills),
       inks: parts.flatMap((part) => part.inks),
-      sketches: parts.flatMap((part) => part.sketches),
-      outlines: parts.flatMap((part) => part.outlines),
     };
     for (const part of parts) blade.group.add(part.group);
     const shoulder = new THREE.Group(); // follows the shoulder's slope
@@ -2024,8 +1954,6 @@ function buildController(
       solids: blade.solids,
       fills: blade.fills,
       inks: blade.inks,
-      sketches: blade.sketches,
-      outlines: blade.outlines,
       marks: [],
       glow,
       glowSize: 1.1,
@@ -2176,48 +2104,12 @@ function paintBody(canvas: HTMLCanvasElement, palette: Palette) {
   const k = canvas.width / 640;
   const hex = (value: number) => `#${value.toString(16).padStart(6, "0")}`;
   const shells = [new Path2D(LEFT_SHELL), new Path2D(RIGHT_SHELL)];
-  // The back (lower half): shells and core, with a fine texture of the four
-  // PlayStation symbols over the grips
+  // The back (lower half): shells and core
   context.setTransform(k, 0, 0, k, 0, 430 * k);
   context.fillStyle = hex(palette.core);
   context.fillRect(0, 0, 640, 430);
   context.fillStyle = hex(palette.shell);
   for (const shell of shells) context.fill(shell);
-  context.save();
-  context.clip(new Path2D(`${LEFT_SHELL} ${RIGHT_SHELL}`));
-  context.beginPath();
-  context.rect(0, 232, 640, 200);
-  context.clip();
-  context.strokeStyle = "rgba(255,255,255,0.1)";
-  context.lineWidth = 0.6;
-  for (let row = 0; row * 6.5 < 200; row++)
-    for (let col = 0; col * 7 < 640; col++) {
-      const x = col * 7 + (row % 2) * 3.5;
-      const y = 234 + row * 6.5;
-      const r = 1.5;
-      context.beginPath();
-      switch ((row + col * 3) % 4) {
-        case 0: // triangle
-          context.moveTo(x, y - r);
-          context.lineTo(x + r, y + r * 0.8);
-          context.lineTo(x - r, y + r * 0.8);
-          context.closePath();
-          break;
-        case 1: // circle
-          context.arc(x, y, r, 0, Math.PI * 2);
-          break;
-        case 2: // cross
-          context.moveTo(x - r, y - r);
-          context.lineTo(x + r, y + r);
-          context.moveTo(x + r, y - r);
-          context.lineTo(x - r, y + r);
-          break;
-        default: // square
-          context.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
-      }
-      context.stroke();
-    }
-  context.restore();
   // The face (upper half)
   context.setTransform(k, 0, 0, k, 0, 0);
   context.fillStyle = hex(palette.core);
@@ -2255,6 +2147,24 @@ function paintBody(canvas: HTMLCanvasElement, palette: Palette) {
     }
 }
 
+/**
+ * The body's finish, as a roughness map laid out like the colour (face above, back
+ * below): the shells a soft matte, the core between them a satin that catches the
+ * light, as on the real pad.
+ */
+function paintFinish(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext("2d")!;
+  const k = canvas.width / 640;
+  const shells = new Path2D(`${LEFT_SHELL} ${RIGHT_SHELL}`);
+  for (const top of [0, 430]) {
+    context.setTransform(k, 0, 0, k, 0, top * k);
+    context.fillStyle = "rgb(0,128,0)"; // core: 0.5
+    context.fillRect(0, 0, 640, 430);
+    context.fillStyle = "rgb(0,204,0)"; // shells: 0.8
+    context.fill(shells);
+  }
+}
+
 /* ── Geometry helpers ────────────────────────────────────────────────────── */
 
 const svgLoader = new SVGLoader();
@@ -2276,6 +2186,34 @@ type Sample = { sd: number; gx: number; gy: number; cx: number; cy: number };
  * Signed distance to a closed outline (positive inside), with the inward direction and
  * the nearest point on the edge.
  */
+/**
+ * A distance over the drawing, worked out once on a coarse grid and read back with
+ * bilinear interpolation: far cheaper than the exact field when sampled many times.
+ */
+function bakeField(distance: (x: number, y: number) => number, step = 2) {
+  const x0 = -8;
+  const y0 = -8;
+  const cols = Math.ceil((640 - 2 * x0) / step) + 1;
+  const rows = Math.ceil((430 - 2 * y0) / step) + 1;
+  const grid = new Float32Array(cols * rows);
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++)
+      grid[j * cols + i] = distance(x0 + i * step, y0 + j * step);
+  return (x: number, y: number) => {
+    const u = Math.min(cols - 1.001, Math.max(0, (x - x0) / step));
+    const v = Math.min(rows - 1.001, Math.max(0, (y - y0) / step));
+    const i = Math.floor(u);
+    const j = Math.floor(v);
+    const fu = u - i;
+    const fv = v - j;
+    const a = grid[j * cols + i];
+    const b = grid[j * cols + i + 1];
+    const c = grid[(j + 1) * cols + i];
+    const d = grid[(j + 1) * cols + i + 1];
+    return (a + (b - a) * fu) * (1 - fv) + (c + (d - c) * fu) * fv;
+  };
+}
+
 function fieldOf(points: THREE.Vector2[]) {
   const n = points.length;
   const xs = Float64Array.from(points, (p) => p.x);
@@ -2402,6 +2340,8 @@ function gridGeometry(
       (q.x - p.x) * (r.y - p.y) - (r.x - p.x) * (q.y - p.y),
     );
     if (area < 0.05) return false;
+    // Corners well inside need no check; only those along the edge do
+    if (Math.min(p.sd, q.sd, r.sd) > spacing) return true;
     return field((p.x + q.x + r.x) / 3, (p.y + q.y + r.y) / 3).sd > -0.3;
   };
   const triangles: number[] = [];
@@ -2516,13 +2456,6 @@ function insetRing(outline: THREE.Vector2[], inset: number) {
     if (keep[i] && keep[next]) points.push(p, ring[next]);
   });
   return points;
-}
-
-function pointsOf(geometry: THREE.BufferGeometry) {
-  const position = geometry.attributes.position;
-  return Array.from({ length: position.count }, (_, i) =>
-    new THREE.Vector3().fromBufferAttribute(position, i),
-  );
 }
 
 /** A closed loop of points as segment pairs. */

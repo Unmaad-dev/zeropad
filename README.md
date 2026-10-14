@@ -7,7 +7,7 @@
 Free, open-source controller tools for Windows, by <a href="https://www.checkpointzero.net">Checkpoint Zero</a>.</p>
 
 <p align="center">
-  <a href="https://downloads.checkpointzero.net/zeropad/v0.2.4/ZeroPad_0.2.4_x64-setup.exe"><img src="docs/images/download-windows.svg" width="310" height="64" alt="Download ZeroPad 0.2.4 for Windows x64" /></a><br /><br />
+  <a href="https://downloads.checkpointzero.net/zeropad/v0.2.5/ZeroPad_0.2.5_x64-setup.exe"><img src="docs/images/download-windows.svg" width="310" height="64" alt="Download ZeroPad 0.2.4 for Windows x64" /></a><br /><br />
   <a href="https://git.checkpointzero.net/coldweather/zeropad/releases">All releases</a> ·
   <a href="https://git.checkpointzero.net/coldweather/zeropad/wiki">User guide</a>
 </p>
@@ -24,7 +24,7 @@ _Interface preview with sample input._
 
 ## Get playing
 
-1. [Download ZeroPad](https://downloads.checkpointzero.net/zeropad/v0.2.4/ZeroPad_0.2.4_x64-setup.exe) and run setup. No ZIP extraction, Node.js, or Rust needed.
+1. [Download ZeroPad](https://downloads.checkpointzero.net/zeropad/v0.2.5/ZeroPad_0.2.5_x64-setup.exe) and run setup. No ZIP extraction, Node.js, or Rust needed.
 2. If offered, open the bundled **ViGEmBus** driver wizard. Xbox mode needs this driver; its installation asks for administrator approval. Restart if requested.
 3. Close other controller emulators, connect your controller over USB or Windows Bluetooth, and open ZeroPad.
 4. Click **Turn on Xbox controller mode**, then launch your game. Keep ZeroPad open while playing.
@@ -36,7 +36,7 @@ If a game was already open, restart it after enabling Xbox mode.
 Windows may show an unknown-publisher warning because the app
 is not yet Authenticode signed. In-app updates are signed and verified.
 ViGEmBus is a retired third-party driver. Clean-PC setup and broader hardware testing
-are still in progress. [Release notes and checksums](https://git.checkpointzero.net/coldweather/zeropad/releases/tag/v0.2.4).
+are still in progress. [Release notes and checksums](https://git.checkpointzero.net/coldweather/zeropad/releases/tag/v0.2.5).
 
 ## Controllers & features
 
@@ -64,7 +64,7 @@ Adaptive triggers, advanced DualSense haptics, and gyro mapping are not availabl
 **Upgrading from an alpha?** Open **About → Check for updates** to upgrade to the
 signed stable 0.2.4 installer. You can also use the download button above. Saved
 profiles are preserved. A compatibility release makes stable 0.2.4 visible to older
-alpha clients. Automatic update checks in Unreleased ship with the next installer.
+alpha clients. ZeroPad 0.2.5 checks at startup and in About; download and installation require confirmation.
 
 From 0.2.4 onward, open **About ZeroPad → Updates**, check for a release, and download it.
 ZeroPad verifies the update signature before offering installation.

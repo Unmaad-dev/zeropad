@@ -5,6 +5,11 @@ features listed there are not in the public installer until a release is publish
 
 ## Unreleased
 
+No changes recorded yet.
+
+## 0.2.5 — 2026-10-14
+
+- Refined the controller stage, 3D preview and light/rumble controls.
 - Checks for updates at startup and when opening About, with an update notice. Download and installation still require your confirmation.
 - Alpha update checks also accept newer stable releases, so preview installs can graduate to stable.
 

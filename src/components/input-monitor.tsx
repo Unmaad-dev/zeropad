@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ControllerButton, Family, InputState, Stick } from "@/lib/types";
+import type { ControllerButton, Family, Stick } from "@/lib/types";
 import { buttonGroups, buttonName, layoutFor } from "@/lib/controls";
 import { ButtonGlyph, Hud } from "@/components/hud";
 
@@ -208,12 +208,4 @@ function shortTarget(
 
 export function triggerNames(family: Family | null | undefined) {
   return layoutFor(family) === "playstation" ? ["L2", "R2"] : ["LT", "RT"];
-}
-
-export function shownState(
-  raw: InputState | null,
-  mapped: InputState | null,
-  view: "controller" | "game",
-) {
-  return view === "game" ? (mapped ?? raw) : raw;
 }

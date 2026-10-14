@@ -1,6 +1,6 @@
 [package]
 name = "zeropad"
-version = "0.2.4"
+version = "0.2.5"
 description = "Free, open-source controller tools by Checkpoint Zero"
 authors = ["Checkpoint Zero"]
 edition = "2024"
