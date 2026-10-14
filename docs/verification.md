@@ -319,3 +319,33 @@ manifest was changed.
 - Native open/save dialog code compiles and its file parsing/writing is tested;
   manually operating the Windows dialogs remains a smoke-test item. No new
   physical-controller, game, rumble or packaged-installer test was run.
+
+## Regular 0.2.4 release — 2026-10-14
+
+Tag v0.2.4 identifies clean source c95536058236927835a41f895d5b035b78530e9b.
+The exact full offline installer is 224,476,844 bytes. Its SHA-256 is
+85877d3fdf2b95f29d3b4e0094668fb6b48f1f45e155ab5f3ce946b152764cf9.
+The updater signature and signed version 0.2.4 were verified cryptographically
+against the existing trusted public key. No signing key was replaced.
+
+- Frontend build, formatting, Rust fmt/clippy, generated contracts and production
+  audit passed. All 48 Rust, 13 frontend, 6 browser and 16 release-tool tests passed;
+  one hardware-output test remained intentionally ignored.
+- Installed the public 0.2.3 baseline into an isolated folder, then upgraded it
+  using the exact 0.2.4 installer. Saved profile bytes were unchanged. Bundled
+  driver and license resources were present. The installed executable matched
+  the tagged build after accounting for Tauri's NSIS bundle marker.
+- Native startup, IPC, stable-channel update checking, output-off defaults and
+  missing-device output rejection passed in that installed app. A connected
+  DualSense USB controller supplied live input and charging telemetry.
+- The test installation was uninstalled and prior registry settings restored.
+  No driver was installed silently; shared WebView2 and ViGEmBus were preserved.
+- Seven immutable release artifacts were staged on Cloudflare and checked with
+  full-payload SHA-256 validation before publication. Version and channel in
+  BUILD.json/update.json match the tag and package.
+
+This is the first stable-channel build. Alpha users must install 0.2.4 once
+manually, because their existing binary filters out stable releases. The previous
+installed alpha-to-alpha update exercise remains historical evidence; no automatic
+alpha-to-stable installation is claimed. Fresh-PC, Xbox/DS4/Edge, new gameplay,
+rumble, Windows Authenticode and manual file-dialog checks remain open.
