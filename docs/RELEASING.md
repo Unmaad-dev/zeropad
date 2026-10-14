@@ -31,15 +31,16 @@ files, controller data, or personal logs.
 
 Increment the numeric version in package.json, package-lock.json,
 src-tauri/tauri.conf.json, src-tauri/Cargo.toml, and Cargo.lock.
-Even another alpha must have a larger numeric version. Write release notes
+Set release.config.json channel to stable for a regular vX.Y.Z tag or alpha for
+a preview tag. Even another alpha must have a larger numeric version. Write release notes
 in `docs/releases/<tag>.md`, run the [developer checks](DEVELOPMENT.md),
 and commit the intended source. Preserve the current signing key.
 
 ```powershell
-git tag -a v0.2.3-alpha.1 -m "ZeroPad 0.2.3 alpha 1"
-git push origin HEAD v0.2.3-alpha.1
+git tag -a v0.2.4 -m "ZeroPad 0.2.4"
+git push origin HEAD v0.2.4
 . ./scripts/use-local-signing.ps1
-npm run release:prepare -- --tag v0.2.3-alpha.1 --notes docs/releases/v0.2.3-alpha.1.md
+npm run release:prepare -- --tag v0.2.4 --notes docs/releases/v0.2.4.md
 ```
 
 Preparation requires a clean tree and a tag matching HEAD. It builds the full
@@ -51,7 +52,7 @@ plan under `releases/<tag>`. Existing release folders are not replaced.
 
 ```powershell
 . ./scripts/use-local-release.ps1
-npm run release:stage -- --folder releases/v0.2.3-alpha.1
+npm run release:stage -- --folder releases/v0.2.4
 ```
 
 Staging creates a Forgejo draft, uploads immutable versioned artifacts to R2,
@@ -76,7 +77,7 @@ independent testing; local tests do not establish that coverage.
 After testing the exact package:
 
 ```powershell
-npm run release:publish -- --folder releases/v0.2.3-alpha.1 --confirm-tested
+npm run release:publish -- --folder releases/v0.2.4 --confirm-tested
 ```
 
 The publisher re-verifies artifacts before making the draft public, then checks
@@ -127,3 +128,7 @@ after publication so visitors see an available release.
 The 0.2.3 public release and real installed-version update results are recorded in
 [verification](verification.md). The on-demand Windows verification runner is documented in [CI](CI.md); local
 release commands remain operational. A separate signed-release runner is optional.
+
+The regular 0.2.4 release requires one manual install for existing alpha users;
+older alpha apps filter out stable releases. Never mutate their signed manifests
+or reuse a numeric version to work around that filter.

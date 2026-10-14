@@ -1,16 +1,16 @@
 # Controller support
 
-**Published download: 0.2.3 alpha.** Implementation and hardware testing are separate: an adapter with passing protocol tests still needs testing with real controllers and games.
+**Published download: 0.2.4.** Implementation and hardware testing are separate: an adapter with passing protocol tests still needs testing with real controllers and games.
 
 | Controller                                    | Connection                          | Status                                                                                                                |
 | --------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | DualSense                                     | USB / Bluetooth                     | Implemented; live input and Xbox output verified. Gameplay reported in Dragon Ball Z: Kakarot.                        |
 | DualSense Edge                                | USB / Bluetooth                     | Standard controls implemented; dedicated hardware testing pending. Extra paddles and function buttons are not mapped. |
 | Official DualShock 4 v1 / v2                  | USB / Bluetooth                     | Implemented; dedicated hardware testing pending. Third-party clones are not assumed compatible.                       |
-| Xbox and XInput-compatible                    | USB / Bluetooth / wireless receiver | **Next development build only.** Implemented with Windows GameInput; physical testing pending.                        |
+| Xbox and XInput-compatible                    | USB / Bluetooth / wireless receiver | **Included in 0.2.4.** Implemented with Windows GameInput; physical testing pending.                                  |
 | Nintendo and unrecognized generic controllers | —                                   | Planned.                                                                                                              |
 
-## Xbox input in the next build
+## Xbox input in 0.2.4
 
 Windows GameInput must recognize the device as an Xbox 360 or Xbox One-family gamepad. A compatible third-party controller should use its **XInput mode**. DInput modes, arbitrary HID gamepads, wheels, and controllers identified only by a friendly name are not accepted as Xbox input.
 

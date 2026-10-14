@@ -1,5 +1,13 @@
 # Release readiness
 
+## Regular release decision — 2026-10-14
+
+The maintainer requested ZeroPad 0.2.4 as a regular release with no alpha tag.
+It uses the stable update channel. This label does not add hardware evidence: the
+clean-PC, DS4/Edge/Xbox, signing and maintained-driver gaps below remain open and
+are disclosed in the README and release notes. Earlier assessments are historical.
+The exact 0.2.4 package and publication results are recorded in verification.md.
+
 ## Published alpha status — 2026-10-13
 
 **0.2.3 alpha 1 is available from Cloudflare.** Native startup, the exact installer

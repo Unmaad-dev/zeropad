@@ -1,7 +1,7 @@
 # Controller features
 
-The published installer is 0.2.3 alpha. Xbox input below is in the upcoming
-0.2.4 development build; dedicated physical Xbox/DS4/Edge testing is pending.
+The 0.2.4 installer includes Xbox input and reviewed profile sharing.
+Dedicated physical Xbox/DS4/Edge testing is pending.
 See the [user wiki](https://git.checkpointzero.net/coldweather/zeropad/wiki) for setup and troubleshooting.
 
 ## Supported paths
@@ -28,7 +28,7 @@ the reported charging state, not the connection type. Missing/basic reports and
 invalid readings show an unavailable percentage; a charging error does not become
 a false 0% battery.
 
-## Xbox and XInput-compatible input (next development build)
+## Xbox and XInput-compatible input (0.2.4)
 
 Windows GameInput opens only Xbox-family gamepads with verified physical USB or
 Bluetooth ancestry, including supported wireless receivers. Virtual devices and
@@ -96,9 +96,9 @@ tools for a controlled hardware test.
 Advanced game-authored DualSense haptics need a separate audio/native integration
 path. Xbox rumble alone cannot recover effects a game never sends.
 
-## Back up or share a profile (0.2.4 development)
+## Back up or share a profile (0.2.4)
 
-This feature is not in the public 0.2.3 installer yet.
+Available in ZeroPad 0.2.4.
 
 - Choose **Export** on a saved profile to save one layout as a JSON file.
 - Choose **Import profile** and select that file. Review the new draft, rename it

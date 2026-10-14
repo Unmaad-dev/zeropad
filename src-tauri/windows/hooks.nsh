@@ -10,7 +10,7 @@
   Goto zeropad_driver_done
 
   zeropad_driver_offer:
-  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "ZeroPad is installed.$\r$\n$\r$\nXbox controller mode requires the bundled ViGEmBus 1.22.0 driver by Nefarius. This driver is retired and included for this test build.$\r$\n$\r$\nOpen its setup wizard now? Windows will ask for administrator approval. You can decline and install it later from ZeroPad's dependencies folder." IDYES zeropad_driver_install IDNO zeropad_driver_done
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "ZeroPad is installed.$\r$\n$\r$\nXbox controller mode requires the bundled ViGEmBus 1.22.0 driver by Nefarius. This driver is retired and bundled with ZeroPad.$\r$\n$\r$\nOpen its setup wizard now? Windows will ask for administrator approval. You can decline and install it later from ZeroPad's dependencies folder." IDYES zeropad_driver_install IDNO zeropad_driver_done
 
   zeropad_driver_install:
   ClearErrors

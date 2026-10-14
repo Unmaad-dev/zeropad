@@ -2,9 +2,9 @@
 
 Your controller. Your way. Free and open source, by Checkpoint Zero.
 
-[**Download for Windows x64 ↓**](https://downloads.checkpointzero.net/zeropad/v0.2.3-alpha.1/ZeroPad_0.2.3_x64-setup.exe) · [All releases](https://git.checkpointzero.net/coldweather/zeropad/releases)
+[**Download for Windows x64 ↓**](https://downloads.checkpointzero.net/zeropad/v0.2.4/ZeroPad_0.2.4_x64-setup.exe) · [All releases](https://git.checkpointzero.net/coldweather/zeropad/releases)
 
-**Windows 10/11 x64 · Public alpha · No account needed to download**
+**Windows 10/11 x64 · Release · No account needed to download**
 
 ## Get playing
 

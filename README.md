@@ -7,12 +7,12 @@
 Free, open-source controller tools for Windows, by <a href="https://www.checkpointzero.net">Checkpoint Zero</a>.</p>
 
 <p align="center">
-  <a href="https://downloads.checkpointzero.net/zeropad/v0.2.3-alpha.1/ZeroPad_0.2.3_x64-setup.exe"><strong>Download for Windows ↓</strong></a> ·
+  <a href="https://downloads.checkpointzero.net/zeropad/v0.2.4/ZeroPad_0.2.4_x64-setup.exe"><img src="docs/images/download-windows.svg" width="310" height="64" alt="Download ZeroPad 0.2.4 for Windows x64" /></a><br /><br />
   <a href="https://git.checkpointzero.net/coldweather/zeropad/releases">All releases</a> ·
   <a href="https://git.checkpointzero.net/coldweather/zeropad/wiki">User guide</a>
 </p>
 
-**0.2.3 alpha · Windows 10/11 x64 · Free forever · MIT license**
+**0.2.4 · Windows 10/11 x64 · Free forever · MIT license**
 
 Use your PlayStation controller in games that expect an Xbox controller.
 See live inputs, save button layouts, tune sticks, and adjust your lightbar and vibration.
@@ -24,7 +24,7 @@ _Interface preview with sample input._
 
 ## Get playing
 
-1. [Download ZeroPad](https://downloads.checkpointzero.net/zeropad/v0.2.3-alpha.1/ZeroPad_0.2.3_x64-setup.exe) and run setup. No ZIP extraction, Node.js, or Rust needed.
+1. [Download ZeroPad](https://downloads.checkpointzero.net/zeropad/v0.2.4/ZeroPad_0.2.4_x64-setup.exe) and run setup. No ZIP extraction, Node.js, or Rust needed.
 2. If offered, open the bundled **ViGEmBus** driver wizard. Xbox mode needs this driver; its installation asks for administrator approval. Restart if requested.
 3. Close other controller emulators, connect your controller over USB or Windows Bluetooth, and open ZeroPad.
 4. Click **Turn on Xbox controller mode**, then launch your game. Keep ZeroPad open while playing.
@@ -33,10 +33,10 @@ Setup includes WebView2 and the driver installer for offline installation.
 Xbox mode starts off each time and stops if your controller disconnects.
 If a game was already open, restart it after enabling Xbox mode.
 
-**This is an alpha.** Windows may show an unknown-publisher warning because the app
+Windows may show an unknown-publisher warning because the app
 is not yet Authenticode signed. In-app updates are signed and verified.
 ViGEmBus is a retired third-party driver. Clean-PC setup and broader hardware testing
-are still in progress. [Release notes and checksums](https://git.checkpointzero.net/coldweather/zeropad/releases/tag/v0.2.3-alpha.1).
+are still in progress. [Release notes and checksums](https://git.checkpointzero.net/coldweather/zeropad/releases/tag/v0.2.4).
 
 ## Controllers & features
 
@@ -45,23 +45,26 @@ are still in progress. [Release notes and checksums](https://git.checkpointzero.
 | DualSense                    | Supported                   | Tested with live input and Xbox output; gameplay reported in Dragon Ball Z: Kakarot |
 | DualSense Edge               | Standard controls supported | Dedicated hardware testing pending; extra controls not mapped                       |
 | Official DualShock 4 v1 / v2 | Implemented                 | Real DS4 testing pending                                                            |
+| Xbox / compatible XInput     | Windows GameInput           | Physical hardware testing pending; virtual and unverified devices excluded          |
 
 - Live buttons, sticks, triggers, battery estimates, and charging status.
 - Custom button mappings, deadzones, stick swapping, and inversion.
 - RGB lightbar, brightness, adjustable game rumble, and a short vibration test.
 - Light, dark, and system themes; interactive controller view.
 
-**Next development build (0.2.4):** Xbox and compatible XInput input, profiles, and
+**Included in 0.2.4:** Xbox and compatible XInput input, profiles, and
 supported rumble are implemented through Windows GameInput. Physical testing is
-pending. Reviewed profile import/export is also available in development. These
-features are **not in the published 0.2.3 installer**.
+pending. Reviewed profile import/export lets you back up and share layouts.
 Nintendo and unrecognized generic controllers are planned.
 Adaptive triggers, advanced DualSense haptics, and gyro mapping are not available yet.
 [Full feature details](docs/CONTROLLER-FEATURES.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md)
 
 ## Updates
 
-Open **About ZeroPad → Updates**, check for a release, and download it.
+**Upgrading from an alpha?** Install 0.2.4 once using the download button above;
+saved profiles are preserved. Alpha builds only discover alpha updates.
+
+From 0.2.4 onward, open **About ZeroPad → Updates**, check for a release, and download it.
 ZeroPad verifies the update signature before offering installation.
 You confirm installation separately; controller output stops safely, and saved profiles are kept.
 

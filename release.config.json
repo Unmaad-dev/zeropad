@@ -1,6 +1,6 @@
 {
   "repository": "https://git.checkpointzero.net/coldweather/zeropad",
-  "channel": "alpha",
+  "channel": "stable",
   "platform": "windows-x86_64",
   "storage": {
     "provider": "r2",

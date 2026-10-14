@@ -3,7 +3,11 @@
 User-facing changes are recorded here. **Unreleased** means development source;
 features listed there are not in the public installer until a release is published.
 
-## Unreleased — 0.2.4
+## Unreleased
+
+No changes recorded yet.
+
+## 0.2.4 — 2026-10-14
 
 ### Added
 
@@ -14,6 +18,9 @@ features listed there are not in the public installer until a release is publish
 - Expanded About/support hub and eight public setup and troubleshooting wiki pages.
 
 ### Changed
+
+- First regular release on the stable update channel. Existing alpha users install
+  0.2.4 manually once; profiles are preserved.
 
 - The ZeroPad title-bar logo returns to Controllers. The Checkpoint Zero website
   link lives in About instead of opening from the software logo.

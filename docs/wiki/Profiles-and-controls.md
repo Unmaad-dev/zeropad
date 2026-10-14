@@ -17,9 +17,9 @@ Lightbar and rumble settings belong to the current controller connection; they a
 
 [Back to help](Home) · [Fix a game that ignores mappings](Troubleshooting)
 
-## Back up or share a profile (0.2.4 development)
+## Back up or share a profile (0.2.4)
 
-This feature is not in the public 0.2.3 installer yet.
+Available in ZeroPad 0.2.4.
 
 - Choose **Export** on a saved profile to save one layout as a JSON file.
 - Choose **Import profile** and select that file. Review the new draft, rename it

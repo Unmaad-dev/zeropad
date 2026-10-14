@@ -2,11 +2,11 @@
 
 ## 1. Install
 
-[**Download ZeroPad for Windows x64**](https://downloads.checkpointzero.net/zeropad/v0.2.3-alpha.1/ZeroPad_0.2.3_x64-setup.exe). Run the installer; you do not need Node.js, Rust, or to extract a ZIP.
+[**Download ZeroPad for Windows x64**](https://downloads.checkpointzero.net/zeropad/v0.2.4/ZeroPad_0.2.4_x64-setup.exe). Run the installer; you do not need Node.js, Rust, or to extract a ZIP.
 
 Setup includes WebView2 and offers the official ViGEmBus driver wizard. **Xbox controller mode needs ViGEmBus.** Approve its installation yourself and restart Windows if requested. ZeroPad does not silently install drivers.
 
-This is an alpha. The Windows installer is not yet Authenticode signed, so Windows may show an unknown-publisher warning. Download only through our official [releases page](https://git.checkpointzero.net/coldweather/zeropad/releases). In-app updates use a separate verified signature. ViGEmBus is retired; a maintained replacement is planned before stable release.
+The app and installer are not Windows Authenticode signed. The Windows installer is not yet Authenticode signed, so Windows may show an unknown-publisher warning. Download only through our official [releases page](https://git.checkpointzero.net/coldweather/zeropad/releases). In-app updates use a separate verified signature. ViGEmBus is retired; a maintained replacement remains on the roadmap.
 
 ## 2. Connect
 

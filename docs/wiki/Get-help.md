@@ -20,7 +20,7 @@ Do not post passwords, tokens, serial numbers, or unrelated personal details. Se
 
 Test live buttons, both triggers together, sticks at their limits, USB and wireless reconnects, virtual output, and a short rumble test. Record what you actually tried. “Protocol tests passed” is different from “this controller works in this game”.
 
-For Xbox support, test the upcoming development build: [developer setup](https://git.checkpointzero.net/coldweather/zeropad/src/branch/codex/foundation/docs/DEVELOPMENT.md). The public 0.2.3 installer does not include it yet.
+For Xbox support, use ZeroPad 0.2.4: [developer setup](https://git.checkpointzero.net/coldweather/zeropad/src/branch/codex/foundation/docs/DEVELOPMENT.md). Physical Xbox validation is still pending.
 
 ## Contribute code or translations
 

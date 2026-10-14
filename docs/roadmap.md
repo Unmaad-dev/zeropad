@@ -9,10 +9,10 @@
 - Battery/charging telemetry, RGB lighting, bounded rumble tests and game rumble forwarding.
 - Background HID enumeration, separated from input and feedback processing.
 - Profile persistence, generated contracts, tests, docs, and original icons.
-- Device-aware Windows GameInput Xbox/XInput provider (0.2.4 development only),
+- Device-aware Windows GameInput Xbox/XInput provider (0.2.4),
   physical-device verification, receiver distinction, and capability-aware feedback.
 - About/support hub and a public setup, compatibility, troubleshooting and update wiki.
-- Reviewed profile import/export and a central changelog (0.2.4 development only).
+- Reviewed profile import/export and a central changelog (0.2.4).
 - Explicit signed update checks/downloads/installations with channel filtering.
 - Forgejo draft release tooling with checksums and tagged-source provenance.
 
@@ -20,7 +20,7 @@
 
 - Hardware validation of DS4, DualSense, and Edge over both transports.
 - HidHide readiness checks and guided, reversible setup.
-- Evaluate maintained output backends before a stable release.
+- Evaluate maintained output backends and migrate from retired ViGEmBus.
 - Measure reconnect and input/feedback latency under device churn.
 - Physical Xbox / compatible XInput validation: USB, Bluetooth, receivers,
   simultaneous triggers, background input, game rumble, and disconnect safety.

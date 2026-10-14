@@ -1,10 +1,10 @@
 # Using ZeroPad
 
 For quick setup and troubleshooting, visit the [user wiki](https://git.checkpointzero.net/coldweather/zeropad/wiki).
-This file describes the published 0.2.3 installer. The next 0.2.4 development build
-adds Xbox/XInput input and a new About/support hub; physical Xbox testing is pending.
+This guide describes ZeroPad 0.2.4, including Xbox/XInput input and profile sharing.
+Physical Xbox testing is pending.
 
-ZeroPad 0.2.3 is a Windows x64 alpha. [Download the Windows installer](https://downloads.checkpointzero.net/zeropad/v0.2.3-alpha.1/ZeroPad_0.2.3_x64-setup.exe) and run setup; it includes WebView2 and an optional, explicitly approved ViGEmBus driver wizard. Start with a supported DualSense or official
+ZeroPad 0.2.4 is a Windows x64 release. [Download the Windows installer](https://downloads.checkpointzero.net/zeropad/v0.2.4/ZeroPad_0.2.4_x64-setup.exe) and run setup; it includes WebView2 and an optional, explicitly approved ViGEmBus driver wizard. Start with a supported DualSense or official
 DualShock 4. Edge support covers standard controls; dedicated Edge testing is pending.
 
 ## Connect and play
@@ -141,9 +141,9 @@ Include app version, Windows version, controller model, USB / Bluetooth,
 game / launcher, reproduction steps, and whether the monitor, Xbox mode, and
 feedback worked separately. See [TESTING.md](TESTING.md) for the hardware checklist.
 
-## Back up or share a profile (0.2.4 development)
+## Back up or share a profile (0.2.4)
 
-This feature is not in the public 0.2.3 installer yet.
+Available in ZeroPad 0.2.4.
 
 - Choose **Export** on a saved profile to save one layout as a JSON file.
 - Choose **Import profile** and select that file. Review the new draft, rename it
