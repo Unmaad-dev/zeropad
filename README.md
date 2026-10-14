@@ -7,12 +7,12 @@
 Free, open-source controller tools for Windows, by <a href="https://www.checkpointzero.net">Checkpoint Zero</a>.</p>
 
 <p align="center">
-  <a href="https://downloads.checkpointzero.net/zeropad/v0.2.5/ZeroPad_0.2.5_x64-setup.exe"><img src="docs/images/download-windows.svg" width="310" height="64" alt="Download ZeroPad 0.2.4 for Windows x64" /></a><br /><br />
+  <a href="https://downloads.checkpointzero.net/zeropad/v0.2.5/ZeroPad_0.2.5_x64-setup.exe"><img src="docs/images/download-windows.svg" width="310" height="64" alt="Download ZeroPad 0.2.5 for Windows x64" /></a><br /><br />
   <a href="https://git.checkpointzero.net/coldweather/zeropad/releases">All releases</a> ·
   <a href="https://git.checkpointzero.net/coldweather/zeropad/wiki">User guide</a>
 </p>
 
-**0.2.4 · Windows 10/11 x64 · Free forever · MIT license**
+**0.2.5 · Windows 10/11 x64 · Free forever · MIT license**
 
 Use your PlayStation controller in games that expect an Xbox controller.
 See live inputs, save button layouts, tune sticks, and adjust your lightbar and vibration.
@@ -52,7 +52,7 @@ are still in progress. [Release notes and checksums](https://git.checkpointzero.
 - RGB lightbar, brightness, adjustable game rumble, and a short vibration test.
 - Light, dark, and system themes; interactive controller view.
 
-**Included in 0.2.4:** Xbox and compatible XInput input, profiles, and
+**Included:** Xbox and compatible XInput input, profiles, and
 supported rumble are implemented through Windows GameInput. Physical testing is
 pending. Reviewed profile import/export lets you back up and share layouts.
 Nintendo and unrecognized generic controllers are planned.
@@ -62,12 +62,13 @@ Adaptive triggers, advanced DualSense haptics, and gyro mapping are not availabl
 ## Updates
 
 **Upgrading from an alpha?** Open **About → Check for updates** to upgrade to the
-signed stable 0.2.4 installer. You can also use the download button above. Saved
-profiles are preserved. A compatibility release makes stable 0.2.4 visible to older
+signed stable 0.2.5 installer. You can also use the download button above. Saved
+profiles are preserved. A compatibility release makes stable 0.2.5 visible to older
 alpha clients. ZeroPad 0.2.5 checks at startup and in About; download and installation require confirmation.
 
 From 0.2.4 onward, open **About ZeroPad → Updates**, check for a release, and download it.
-ZeroPad verifies the update signature before offering installation.
+ZeroPad verifies the update signature before offering installation. If a large download
+is interrupted, retry or use the Windows installer above.
 You confirm installation separately; controller output stops safely, and saved profiles are kept.
 
 Downloads are hosted on Cloudflare. Source and release notes live on

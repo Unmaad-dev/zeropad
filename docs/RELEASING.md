@@ -129,10 +129,15 @@ The 0.2.3 public release and real installed-version update results are recorded 
 [verification](verification.md). The on-demand Windows verification runner is documented in [CI](CI.md); local
 release commands remain operational. A separate signed-release runner is optional.
 
-Older alpha apps filter out stable releases. The one-time compatibility release
-v0.2.4-alpha.1 points at the exact signed stable 0.2.4 installer and copies its
-manifest byte-for-byte. It uses the same source commit; it is not a rebuilt alpha.
+Older alpha apps filter out stable releases. A compatibility entry such as
+v0.2.5-alpha.1 points at the unchanged signed stable 0.2.5 installer and copies its
+manifest byte-for-byte. It uses the stable source commit; it is not a rebuilt alpha.
 Run scripts/publish-legacy-upgrade.mjs with the repository-restricted release token
-only for this migration. Normal future releases must advance the numeric version.
-Do not replace published artifacts or rebuild 0.2.4. Existing installed builds still
-need the Check for updates button; automatic checks are currently in Unreleased.
+to bridge to the current stable package version. Existing entries remain immutable.
+Never replace published artifacts or rebuild an existing version.
+
+ZeroPad 0.2.5 checks at startup and on About. Earlier clients use Check for updates
+or the Windows installer once; downloads and installation require confirmation.
+If a large transfer is interrupted, retry or use the Windows installer link. The
+0.2.5 verification record distinguishes old-client discovery, completed CDN/signature
+checks and the current PC's interrupted native updater transfers.

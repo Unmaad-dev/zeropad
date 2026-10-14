@@ -368,3 +368,25 @@ automatic startup/About checks are currently Unreleased.
 
 UI build, 13 UI tests, six browser tests, 17 release-tool tests, native workspace
 tests (48 passed, one hardware-dependent test ignored), formatting and Clippy passed.
+
+## ZeroPad 0.2.5 release — 2026-10-14
+
+Published the regular stable release after frontend/build, UI, browser, native and
+release-tool checks passed. The exact offline installer installed into a separate
+QA folder and its installed app passed native startup, IPC, controller discovery
+and update checks. A DualSense was read over USB, including charging status.
+Controller output, physical rumble and a game session were not retested in this run.
+Cloudflare bytes passed full SHA-256 verification; an interrupted transfer resumed
+without replacing any object. The stable installer and signed manifest are public.
+A byte-identical compatibility manifest allows earlier alpha builds to discover
+0.2.5; it is not another software build. Wider clean-PC/hardware coverage is pending.
+
+Additional 0.2.5 checks: complete HTTP/1 and HTTP/2 Cloudflare responses matched
+224,466,221 bytes and SHA-256 388a3bd5e11b5796a3145b50508abea3346b47e47f06d7085e2e2472f5865b7c.
+Minisign verification passed against the app's retained updater public key.
+The actual installed 0.2.3 alpha discovered stable 0.2.5 through the compatibility
+entry, but repeated native downloads were interrupted before signature verification.
+A separate Node HTTP/2 request also failed with a TLS bad-record-MAC error; another
+completed with the correct hash. Native old-client download/install is therefore
+not claimed as passing in this run. Use the Windows installer for that upgrade;
+no update was automatically installed during QA.
