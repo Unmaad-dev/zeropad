@@ -18,3 +18,5 @@ shadcn/ui using Base UI. This repository does not use Next.js.
 - Verify npm run build, npm test, npm run test:e2e, cargo fmt --all -- --check,
   cargo clippy --workspace --all-targets -- -D warnings, and cargo test --workspace.
 - Record actual hardware verification separately from synthetic report tests.
+
+- After verification, commit and push task changes to origin. Preserve unrelated user changes.

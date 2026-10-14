@@ -28,10 +28,11 @@ describe("update consent and recovery", () => {
         "https://git.checkpointzero.net/coldweather/zeropad/releases/tag/v0.2.2-alpha.1",
     });
   });
-  it("does not check or install on mount", async () => {
+  it("checks on mount without downloading or installing", async () => {
     render(<UpdatePanel />);
     await waitFor(() => expect(api.state).toHaveBeenCalled());
-    expect(api.check).not.toHaveBeenCalled();
+    await waitFor(() => expect(api.check).toHaveBeenCalledOnce());
+    expect(api.download).not.toHaveBeenCalled();
     expect(api.install).not.toHaveBeenCalled();
   });
   it("requires verified download and separate installation confirmation; setup failure is retryable", async () => {
@@ -41,7 +42,6 @@ describe("update consent and recovery", () => {
     );
     api.install.mockRejectedValue(new Error("Setup failed to start."));
     render(<UpdatePanel />);
-    await user.click(screen.getByRole("button", { name: "Check for updates" }));
     await user.click(
       await screen.findByRole("button", { name: "Download update" }),
     );
@@ -68,7 +68,6 @@ describe("update consent and recovery", () => {
     const user = userEvent.setup();
     api.download.mockRejectedValue(new Error("Update signature rejected."));
     render(<UpdatePanel />);
-    await user.click(screen.getByRole("button", { name: "Check for updates" }));
     await user.click(
       await screen.findByRole("button", { name: "Download update" }),
     );

@@ -61,8 +61,10 @@ Adaptive triggers, advanced DualSense haptics, and gyro mapping are not availabl
 
 ## Updates
 
-**Upgrading from an alpha?** Install 0.2.4 once using the download button above;
-saved profiles are preserved. Alpha builds only discover alpha updates.
+**Upgrading from an alpha?** Open **About → Check for updates** to upgrade to the
+signed stable 0.2.4 installer. You can also use the download button above. Saved
+profiles are preserved. A compatibility release makes stable 0.2.4 visible to older
+alpha clients. Automatic update checks in Unreleased ship with the next installer.
 
 From 0.2.4 onward, open **About ZeroPad → Updates**, check for a release, and download it.
 ZeroPad verifies the update signature before offering installation.

@@ -5,7 +5,8 @@ features listed there are not in the public installer until a release is publish
 
 ## Unreleased
 
-No changes recorded yet.
+- Checks for updates at startup and when opening About, with an update notice. Download and installation still require your confirmation.
+- Alpha update checks also accept newer stable releases, so preview installs can graduate to stable.
 
 ## 0.2.4 — 2026-10-14
 
@@ -20,7 +21,7 @@ No changes recorded yet.
 ### Changed
 
 - First regular release on the stable update channel. Existing alpha users install
-  0.2.4 manually once; profiles are preserved.
+  0.2.4 through the legacy alpha upgrade release or the Windows installer; profiles are preserved.
 
 - The ZeroPad title-bar logo returns to Controllers. The Checkpoint Zero website
   link lives in About instead of opening from the software logo.

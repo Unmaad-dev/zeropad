@@ -82,7 +82,7 @@ npm run release:publish -- --folder releases/v0.2.4 --confirm-tested
 
 The publisher re-verifies artifacts before making the draft public, then checks
 anonymous release and manifest access. Published releases cannot be replaced.
-The app only considers published releases matching its alpha/stable channel and
+The app only considers published releases matching its stable channel (alpha clients also accept stable releases in current source) and
 selects the highest version. It rejects drafts and reused numeric versions.
 
 Update README's download link and version for each release. Website buttons read
@@ -129,6 +129,10 @@ The 0.2.3 public release and real installed-version update results are recorded 
 [verification](verification.md). The on-demand Windows verification runner is documented in [CI](CI.md); local
 release commands remain operational. A separate signed-release runner is optional.
 
-The regular 0.2.4 release requires one manual install for existing alpha users;
-older alpha apps filter out stable releases. Never mutate their signed manifests
-or reuse a numeric version to work around that filter.
+Older alpha apps filter out stable releases. The one-time compatibility release
+v0.2.4-alpha.1 points at the exact signed stable 0.2.4 installer and copies its
+manifest byte-for-byte. It uses the same source commit; it is not a rebuilt alpha.
+Run scripts/publish-legacy-upgrade.mjs with the repository-restricted release token
+only for this migration. Normal future releases must advance the numeric version.
+Do not replace published artifacts or rebuild 0.2.4. Existing installed builds still
+need the Check for updates button; automatic checks are currently in Unreleased.

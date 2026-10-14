@@ -61,7 +61,10 @@ fn release_version(release: &Release, channel: &str) -> Option<semver::Version> 
     }
     let version = semver::Version::parse(release.tag_name.strip_prefix('v')?).ok()?;
     let matches = match channel {
-        "alpha" => release.prerelease && version.pre.as_str().starts_with("alpha."),
+        "alpha" => {
+            (!release.prerelease && version.pre.is_empty())
+                || (release.prerelease && version.pre.as_str().starts_with("alpha."))
+        }
         "stable" => !release.prerelease && version.pre.is_empty(),
         _ => false,
     };
@@ -308,7 +311,7 @@ mod tests {
     #[test]
     fn channels_exclude_drafts_and_other_release_channels() {
         assert!(release_version(&release("v0.3.0-alpha.1", true, false), "alpha").is_some());
-        assert!(release_version(&release("v0.3.0", false, false), "alpha").is_none());
+        assert!(release_version(&release("v0.3.0", false, false), "alpha").is_some());
         assert!(release_version(&release("v0.3.0-beta.1", true, false), "alpha").is_none());
         assert!(release_version(&release("v0.3.0-alpha.1", true, true), "alpha").is_none());
         assert!(release_version(&release("v0.3.0", false, false), "stable").is_some());

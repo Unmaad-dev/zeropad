@@ -18,7 +18,7 @@
     "prepare:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-windows.ps1",
     "package:windows": "npm run prepare:windows && tauri build --config src-tauri/tauri.testing.conf.json && powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/create-test-package.ps1",
     "docs:screenshots": "node scripts/capture-screenshots.mjs",
-    "test:release": "node --test scripts/release.test.mjs",
+    "test:release": "node --test scripts/release.test.mjs scripts/legacy-upgrade.test.mjs",
     "release:prepare": "node scripts/prepare-release.mjs",
     "release:stage": "node scripts/publish-release.mjs",
     "release:publish": "node scripts/publish-release.mjs --publish"

@@ -43,13 +43,25 @@ export function UpdatePanel() {
   useEffect(() => {
     let active = true;
     void getUpdateState()
-      .then((state) => {
+      .then(async (state) => {
         if (!active || operation.current) return;
         setUpdate(state.info);
-        if (state.info) setPhase(state.downloaded ? "ready" : "available");
+        if (state.info) {
+          setPhase(state.downloaded ? "ready" : "available");
+          return;
+        }
+        if (!desktop) return;
+        setPhase("checking");
+        const result = await checkUpdate();
+        if (!active || operation.current) return;
+        setUpdate(result);
+        setPhase(result ? "available" : "current");
       })
       .catch((cause) => {
-        if (active) setError(String(cause));
+        if (active) {
+          setError(String(cause));
+          setPhase("idle");
+        }
       });
     return () => {
       active = false;
@@ -131,7 +143,7 @@ export function UpdatePanel() {
                         ? "Stopping controller output and starting setup..."
                         : update
                           ? `ZeroPad ${update.version} is available.`
-                          : "Check when you are ready. Updates never install automatically."}
+                          : "Updates are checked automatically. You choose when to download and install."}
           </p>
           {update && (
             <div className="rounded-xl border border-border/70 bg-background/40 p-4">

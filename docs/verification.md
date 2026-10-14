@@ -355,3 +355,16 @@ all seven attachments are anonymously readable, the installer URL points directl
 at Cloudflare with the expected 224,476,844-byte size, and update.json identifies
 0.2.4 with the repository redirect URL required by the updater. The rendered README
 button and updated profile-sharing wiki chapter passed live Edge checks.
+
+## Legacy alpha upgrade — 2026-10-14
+
+The installed 0.2.3 alpha could not see stable releases. Published a compatibility
+entry, v0.2.4-alpha.1, pointing at the unchanged stable 0.2.4 signed installer and
+source commit. Its manifest is byte-identical to the stable manifest. The actual
+installed alpha discovered version 0.2.4 and downloaded/verified it through the
+native updater. An interrupted CDN download succeeded on retry. No installation
+was started during verification. Existing installs still require Check for updates;
+automatic startup/About checks are currently Unreleased.
+
+UI build, 13 UI tests, six browser tests, 17 release-tool tests, native workspace
+tests (48 passed, one hardware-dependent test ignored), formatting and Clippy passed.

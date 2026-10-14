@@ -27,6 +27,7 @@ import {
   setPreview,
   stopOutput,
 } from "@/lib/bridge";
+import { checkUpdate } from "@/lib/updates";
 import { playSound, useSoundLayer } from "@/lib/sounds";
 import {
   defaultProfile,
@@ -49,6 +50,34 @@ export default function App() {
   const [outputSince, setOutputSince] = useState<number | null>(null);
   const { toasts, push, dismiss } = useToasts();
   useSoundLayer();
+  useEffect(() => {
+    if (!desktop) return;
+    let active = true;
+    void checkUpdate()
+      .then((update) => {
+        if (active && update)
+          push(
+            "success",
+            <>
+              <strong>ZeroPad {update.version} is available.</strong>{" "}
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto p-0"
+                onClick={() => setPage("about")}
+              >
+                Open updates
+              </Button>
+            </>,
+          );
+      })
+      .catch(() => {
+        /* About keeps the retry action and displays connection errors. */
+      });
+    return () => {
+      active = false;
+    };
+  }, [push]);
 
   const devices = snapshot?.devices ?? [];
   const device: DeviceSnapshot | undefined =

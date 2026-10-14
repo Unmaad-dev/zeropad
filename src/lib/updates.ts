@@ -16,9 +16,13 @@ export async function getUpdateState(): Promise<UpdateStatus> {
   if (!desktop) return { info: null, downloaded: false };
   return invoke("get_update_state");
 }
+let checking: Promise<UpdateInfo | null> | null = null;
 export async function checkUpdate(): Promise<UpdateInfo | null> {
   requireDesktop();
-  return invoke("check_update");
+  checking ??= invoke<UpdateInfo | null>("check_update").finally(() => {
+    checking = null;
+  });
+  return checking;
 }
 export async function downloadUpdate(
   onProgress: (progress: DownloadProgress) => void,
