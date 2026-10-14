@@ -349,3 +349,9 @@ manually, because their existing binary filters out stable releases. The previou
 installed alpha-to-alpha update exercise remains historical evidence; no automatic
 alpha-to-stable installation is claimed. Fresh-PC, Xbox/DS4/Edge, new gameplay,
 rumble, Windows Authenticode and manual file-dialog checks remain open.
+
+Public publication checks also passed: the release is neither draft nor prerelease;
+all seven attachments are anonymously readable, the installer URL points directly
+at Cloudflare with the expected 224,476,844-byte size, and update.json identifies
+0.2.4 with the repository redirect URL required by the updater. The rendered README
+button and updated profile-sharing wiki chapter passed live Edge checks.
