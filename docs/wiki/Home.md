@@ -26,6 +26,6 @@ Keep ZeroPad open while playing. If the game was already running, restart it.
 | Update ZeroPad                      | [Updates and downloads](Updates-and-downloads) |
 | Report a bug or help test           | [Get help and contribute](Get-help)            |
 
-The downloadable **0.2.3 alpha** supports PlayStation controllers. Xbox and compatible XInput input is implemented in the **next development build**, with physical testing still pending; it is not in the published installer yet.
+ZeroPad **0.2.4** includes PlayStation and Xbox-compatible input and profile sharing. Physical Xbox, DS4 and Edge testing is still pending.
 
 [Visit Checkpoint Zero](https://www.checkpointzero.net/zeropad) · [Browse the source](https://git.checkpointzero.net/coldweather/zeropad)

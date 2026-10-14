@@ -4,7 +4,7 @@
 
 On supported PlayStation controllers, choose a preset or custom RGB color and brightness, then click **Apply controller settings**. The drawing previews your choice; applying sends it to the controller. **Lights off** sends black. An unchanged color leaves the existing light alone.
 
-Xbox controllers do not expose this PlayStation RGB lightbar feature. The upcoming Xbox-input build shows vibration settings without lighting controls.
+Xbox controllers do not expose this PlayStation RGB lightbar feature. ZeroPad 0.2.4 shows vibration settings without lighting controls.
 
 ## Vibration
 

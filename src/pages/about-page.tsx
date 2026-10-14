@@ -270,7 +270,7 @@ export function AboutPage({
             Nintendo, unrecognized generic controllers, adaptive triggers and
             gyro aiming are planned. Xbox mode uses the retired ViGEmBus driver;
             setup offers its wizard explicitly. A maintained output backend is
-            planned before a stable release.
+            on the roadmap.
           </p>
         </div>
       </Panel>

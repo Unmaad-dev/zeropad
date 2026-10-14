@@ -7,7 +7,7 @@
 3. If you use HidHide, allow ZeroPad's executable before hiding the physical controller. A hidden device may also be hidden from ZeroPad.
 4. Check [controller support](Controller-support). The current public installer does not include Xbox input yet.
 
-In the upcoming Xbox-input build, use a controller's XInput mode and check the Windows GameInput status in **About** or **Diagnostics**. Wireless receivers appear separately from Bluetooth. Unknown devices are left unsupported rather than sent guessed commands.
+In ZeroPad 0.2.4, use a controller's XInput mode and check the Windows GameInput status in **About** or **Diagnostics**. Wireless receivers appear separately from Bluetooth. Unknown devices are left unsupported rather than sent guessed commands.
 
 ## ZeroPad sees input, but my game does not
 

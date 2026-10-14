@@ -22,7 +22,7 @@ Click **Turn on Xbox controller mode**, then launch your game. Keep ZeroPad runn
 
 Xbox mode starts off each time. Disconnecting your controller stops output; reconnect and turn it on again yourself.
 
-An Xbox controller usually works in XInput games directly. In the upcoming Xbox-input build, virtual output is useful when you want ZeroPad's remapped layout. It can also expose a second controller to a game: [avoid double input](Troubleshooting).
+An Xbox controller usually works in XInput games directly. In ZeroPad 0.2.4, virtual output is useful when you want ZeroPad's remapped layout. It can also expose a second controller to a game: [avoid double input](Troubleshooting).
 
 ## 4. Make it yours
 
