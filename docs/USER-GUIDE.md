@@ -1,6 +1,6 @@
 # Using ZeroPad
 
-For quick setup and troubleshooting, visit the [user wiki](https://git.checkpointzero.net/coldweather/zeropad/wiki).
+For quick setup and troubleshooting, visit the [user wiki](https://github.com/Unmaad-dev/zeropad/blob/main/docs/wiki/Home.md).
 This guide describes ZeroPad 0.2.4, including Xbox/XInput input and profile sharing.
 Physical Xbox testing is pending.
 

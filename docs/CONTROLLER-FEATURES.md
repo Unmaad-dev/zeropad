@@ -2,7 +2,7 @@
 
 The 0.2.4 installer includes Xbox input and reviewed profile sharing.
 Dedicated physical Xbox/DS4/Edge testing is pending.
-See the [user wiki](https://git.checkpointzero.net/coldweather/zeropad/wiki) for setup and troubleshooting.
+See the [user wiki](https://github.com/Unmaad-dev/zeropad/blob/main/docs/wiki/Home.md) for setup and troubleshooting.
 
 ## Supported paths
 

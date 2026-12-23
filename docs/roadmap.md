@@ -14,7 +14,7 @@
 - About/support hub and a public setup, compatibility, troubleshooting and update wiki.
 - Reviewed profile import/export and a central changelog (0.2.4).
 - Explicit signed update checks/downloads/installations with channel filtering.
-- Forgejo draft release tooling with checksums and tagged-source provenance.
+- GitHub draft release tooling with checksums and tagged-source provenance.
 
 ## Compatibility and reliability
 

@@ -20,4 +20,4 @@ Settings reset after reconnect or restart. Input loss, normal shutdown, and upda
 
 The input monitor shows reported battery and charging status when available. PlayStation percentages are approximate. USB connections, replaceable AA batteries, charge-only cables, and missing telemetry can make a percentage or charging status unavailable; ZeroPad does not guess.
 
-[Controller support](Controller-support) · [Troubleshooting](Troubleshooting)
+[Controller support](Controller-support.md) · [Troubleshooting](Troubleshooting.md)

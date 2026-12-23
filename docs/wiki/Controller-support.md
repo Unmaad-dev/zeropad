@@ -22,4 +22,4 @@ Buttons, sticks, independent triggers, profiles, available battery information, 
 
 Live controls, mappings, stick tuning, battery estimates, charging status, RGB lightbar, and conventional rumble are implemented. Basic Bluetooth reports may omit battery data. Advanced DualSense haptics, adaptive triggers, gyro aiming, and touchpad mouse are planned.
 
-Help us verify your model: [Get help and contribute](Get-help). See [recorded test evidence](https://git.checkpointzero.net/coldweather/zeropad/src/branch/codex/foundation/docs/verification.md) for the details.
+Help us verify your model: [Get help and contribute](Get-help.md). See [recorded test evidence](https://github.com/Unmaad-dev/zeropad/blob/main/docs/verification.md) for the details.

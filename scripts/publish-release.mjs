@@ -1,10 +1,64 @@
-import { uploadR2, storageUrl } from "./lib/r2-release.mjs";
+import { uploadR2 } from "./lib/r2-release.mjs";
 import fs from "node:fs";
-import { verifyAsset } from "./lib/download-asset.mjs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { sha256, validatePlan, requireNewVersion } from "./lib/release.mjs";
+import { validatePlan, requireNewVersion } from "./lib/release.mjs";
+const GITHUB_HOSTS = new Set([
+  "github.com",
+  "api.github.com",
+  "uploads.github.com",
+  "objects.githubusercontent.com",
+  "release-assets.githubusercontent.com",
+]);
+/** owner/name of a credential-free https://github.com/owner/name repository. */
+export function githubRepository(value) {
+  const url = new URL(value);
+  const match = /^\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(url.pathname);
+  if (
+    url.protocol !== "https:" ||
+    url.hostname !== "github.com" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !match
+  )
+    throw new Error(
+      "Releases are published to a https://github.com/owner/name repository.",
+    );
+  return match[1] + "/" + match[2];
+}
+/**
+ * Downloads a release file and compares its SHA-256. GitHub answers asset requests
+ * with a redirect to its file host; redirects may only stay on GitHub hosts, and the
+ * token is dropped as soon as the host changes.
+ */
+async function verifyGithubAsset(url, headers, expected, request) {
+  let target = new URL(url),
+    sent = headers;
+  for (let hop = 0; hop < 4; hop++) {
+    if (target.protocol !== "https:" || !GITHUB_HOSTS.has(target.hostname))
+      throw new Error("Untrusted release download host: " + target.hostname);
+    const response = await request(target.href, {
+      headers: sent,
+      redirect: "manual",
+    });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const next = new URL(response.headers.get("location"), target);
+      if (next.hostname !== target.hostname) sent = {};
+      target = next;
+      continue;
+    }
+    if (!response.ok) return false;
+    const hash = createHash("sha256");
+    if (response.body)
+      for await (const chunk of response.body) hash.update(chunk);
+    return hash.digest("hex") === expected;
+  }
+  throw new Error("Too many release download redirects.");
+}
 export async function publishRelease({
   folder,
   token,
@@ -23,17 +77,17 @@ export async function publishRelease({
     throw new Error(
       "Publishing requires --confirm-tested for this exact installer.",
     );
-  if (!token) throw new Error("Set ZEROPAD_FORGE_TOKEN in your environment.");
-  const repo = new URL(plan.repository);
-  if (repo.protocol !== "https:" || repo.username || repo.password)
-    throw new Error("Use credential-free HTTPS.");
-  const api = repo.origin + "/api/v1/repos" + repo.pathname;
-  const headers = {
-    Authorization: "token " + token,
-    Accept: "application/json",
+  if (!token) throw new Error("Set ZEROPAD_GITHUB_TOKEN in your environment.");
+  const slug = githubRepository(plan.repository);
+  const api = "https://api.github.com/repos/" + slug;
+  const uploads = "https://uploads.github.com/repos/" + slug;
+  const github = {
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
   };
-  async function call(suffix, options = {}, allow404 = false) {
-    const response = await request(api + suffix, {
+  const headers = { ...github, Authorization: "Bearer " + token };
+  async function call(url, options = {}, allow404 = false) {
+    const response = await request(url, {
       ...options,
       headers: { ...headers, ...options.headers },
       redirect: "error",
@@ -41,28 +95,30 @@ export async function publishRelease({
     if (allow404 && response.status === 404) return null;
     if (!response.ok)
       throw new Error(
-        "Forgejo request failed (" + response.status + "): " + suffix,
+        "GitHub request failed (" +
+          response.status +
+          "): " +
+          url.replace(api, "").replace(uploads, "uploads"),
       );
     return response.status === 204 ? null : response.json();
   }
-  const repository = await call("");
+  const repository = await call(api);
   if (repository.private)
     throw new Error("Public updates require a public repository.");
-  const remoteTag = await call("/tags/" + encodeURIComponent(plan.tag));
-  if (remoteTag.commit?.sha !== plan.sourceCommit)
+  const remoteTag = await call(
+    api + "/commits/" + encodeURIComponent(plan.tag),
+  );
+  if (remoteTag.sha !== plan.sourceCommit)
     throw new Error("Remote tag does not match the packaged source commit.");
+  // Drafts are only listed, never found by tag, so read every release.
   const previous = [];
   for (let page = 1; page <= 20; page++) {
-    const batch = await call("/releases?limit=50&page=" + page);
+    const batch = await call(api + "/releases?per_page=50&page=" + page);
     previous.push(...batch);
     if (batch.length < 50) break;
     if (page === 20) throw new Error("Too many releases to validate.");
   }
-  let release = await call(
-    "/releases/tags/" + encodeURIComponent(plan.tag),
-    {},
-    true,
-  );
+  let release = previous.find((r) => r.tag_name === plan.tag) ?? null;
   if (release && !release.draft)
     throw new Error(
       "This release is already published; refusing to replace it.",
@@ -70,7 +126,7 @@ export async function publishRelease({
   requireNewVersion(plan.version, previous);
   const body = read("RELEASE-NOTES.md").toString();
   if (!release)
-    release = await call("/releases", {
+    release = await call(api + "/releases", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -82,7 +138,7 @@ export async function publishRelease({
         prerelease: plan.channel !== "stable",
       }),
     });
-  // Verify public Cloudflare bytes before attaching or publishing any download.
+  // The Cloudflare mirror is verified before anything is attached on GitHub.
   if (plan.storage) {
     for (const file of plan.files)
       await uploadStorage({
@@ -94,97 +150,66 @@ export async function publishRelease({
         onProgress,
       });
   }
-  const assets = await call("/releases/" + release.id + "/assets");
+  const assets = await call(
+    api + "/releases/" + release.id + "/assets?per_page=100",
+  );
+  const download = { ...headers, Accept: "application/octet-stream" };
   for (const file of plan.files) {
-    const external = plan.storage && file.name === plan.installer;
-    const cloudUrl = external
-      ? storageUrl(plan.storage, plan.tag, file.name)
-      : null;
     const existing = assets.find((a) => a.name === file.name);
     if (existing) {
-      const assetUrl = new URL(existing.browser_download_url);
-      if (
-        (external
-          ? assetUrl.href !== cloudUrl
-          : assetUrl.origin !== repo.origin) ||
-        assetUrl.username ||
-        assetUrl.password
-      )
-        throw new Error("Untrusted draft asset URL.");
       onProgress("Verifying draft attachment: " + file.name);
       if (
-        !(await verifyAsset(
-          assetUrl,
-          external ? {} : headers,
-          file.sha256,
-          request,
-        ))
+        !(await verifyGithubAsset(existing.url, download, file.sha256, request))
       )
         throw new Error("Draft asset differs: " + file.name);
       continue;
     }
-    const externalBody = external ? new FormData() : null;
-    if (externalBody) externalBody.set("external_url", cloudUrl);
+    onProgress("Uploading: " + file.name);
     const result = await call(
-      "/releases/" +
+      uploads +
+        "/releases/" +
         release.id +
         "/assets?name=" +
         encodeURIComponent(file.name),
       {
         method: "POST",
-        ...(external
-          ? {}
-          : { headers: { "Content-Type": "application/octet-stream" } }),
-        body: externalBody || read(file.name),
+        headers: { "Content-Type": "application/octet-stream" },
+        body: read(file.name),
       },
     );
     if (result.name !== file.name)
       throw new Error("Uploaded asset name does not match.");
-    if (external && result.browser_download_url !== cloudUrl)
-      throw new Error(
-        "External attachment does not point to the verified Cloudflare artifact.",
-      );
-    if (result.browser_download_url) {
-      const uploadedUrl = new URL(result.browser_download_url);
-      if (
-        (!external && uploadedUrl.origin !== repo.origin) ||
-        uploadedUrl.username ||
-        uploadedUrl.password
-      )
-        throw new Error("Untrusted uploaded attachment URL.");
-      if (
-        !(await verifyAsset(
-          uploadedUrl,
-          external ? {} : headers,
-          file.sha256,
-          request,
-        ))
-      )
-        throw new Error("Uploaded attachment checksum failed: " + file.name);
-    }
+    if (!(await verifyGithubAsset(result.url, download, file.sha256, request)))
+      throw new Error("Uploaded attachment checksum failed: " + file.name);
   }
   if (publish) {
-    await call("/releases/" + release.id, {
+    await call(api + "/releases/" + release.id, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ draft: false }),
+      body: JSON.stringify({
+        draft: false,
+        make_latest: plan.channel === "stable" ? "true" : "false",
+      }),
     });
+    // Installed apps read the release anonymously, exactly as checked here.
     const result = await request(
       api + "/releases/tags/" + encodeURIComponent(plan.tag),
-      { redirect: "error" },
+      { headers: github, redirect: "error" },
     );
     if (!result.ok)
       throw new Error(
-        "Release was published but anonymous access failed. Check Forgejo visibility.",
+        "Release was published but anonymous access failed. Check repository visibility.",
       );
     const publicRelease = await result.json();
     const asset = publicRelease.assets.find((a) => a.name === "update.json");
     if (!asset) throw new Error("Published update manifest is missing.");
-    const resultManifest = await request(asset.browser_download_url);
     if (
-      !resultManifest.ok ||
-      sha256(Buffer.from(await resultManifest.arrayBuffer())) !==
-        plan.files.find((f) => f.name === "update.json").sha256
+      !(await verifyGithubAsset(
+        asset.browser_download_url,
+        {},
+        plan.files.find((f) => f.name === "update.json").sha256,
+        request,
+      ))
     )
       throw new Error("Published manifest failed anonymous verification.");
   }
@@ -211,7 +236,7 @@ if (
     );
   const result = await publishRelease({
     folder: path.resolve(values.folder),
-    token: process.env.ZEROPAD_FORGE_TOKEN,
+    token: process.env.ZEROPAD_GITHUB_TOKEN,
     publish: values.publish,
     confirmed: values["confirm-tested"],
     onProgress: console.log,

@@ -6,7 +6,7 @@
 
 Setup includes WebView2 and offers the official ViGEmBus driver wizard. **Xbox controller mode needs ViGEmBus.** Approve its installation yourself and restart Windows if requested. ZeroPad does not silently install drivers.
 
-The app and installer are not Windows Authenticode signed. The Windows installer is not yet Authenticode signed, so Windows may show an unknown-publisher warning. Download only through our official [releases page](https://git.checkpointzero.net/coldweather/zeropad/releases). In-app updates use a separate verified signature. ViGEmBus is retired; a maintained replacement remains on the roadmap.
+The app and installer are not Windows Authenticode signed. The Windows installer is not yet Authenticode signed, so Windows may show an unknown-publisher warning. Download only through our official [releases page](https://github.com/Unmaad-dev/zeropad/releases). In-app updates use a separate verified signature. ViGEmBus is retired; a maintained replacement remains on the roadmap.
 
 ## 2. Connect
 
@@ -14,7 +14,7 @@ The app and installer are not Windows Authenticode signed. The Windows installer
 - **Bluetooth:** pair the controller in Windows settings first. For DualSense or DS4, hold **Create/Share + PS** until the light flashes, then select the controller in Windows.
 - Close other remappers such as DSX and DS4Windows. Use one controller tool at a time.
 
-Open ZeroPad, select the controller, and move a stick. The input monitor should respond. [Check supported models](Controller-support).
+Open ZeroPad, select the controller, and move a stick. The input monitor should respond. [Check supported models](Controller-support.md).
 
 ## 3. Play
 
@@ -22,10 +22,10 @@ Click **Turn on Xbox controller mode**, then launch your game. Keep ZeroPad runn
 
 Xbox mode starts off each time. Disconnecting your controller stops output; reconnect and turn it on again yourself.
 
-An Xbox controller usually works in XInput games directly. In ZeroPad 0.2.4, virtual output is useful when you want ZeroPad's remapped layout. It can also expose a second controller to a game: [avoid double input](Troubleshooting).
+An Xbox controller usually works in XInput games directly. In ZeroPad 0.2.4, virtual output is useful when you want ZeroPad's remapped layout. It can also expose a second controller to a game: [avoid double input](Troubleshooting.md).
 
 ## 4. Make it yours
 
-Choose **Profiles** to remap buttons or tune sticks. Lights and vibration are under the connected controller's settings. [Profiles](Profiles-and-controls) · [Lights and vibration](Lights-and-vibration).
+Choose **Profiles** to remap buttons or tune sticks. Lights and vibration are under the connected controller's settings. [Profiles](Profiles-and-controls.md) · [Lights and vibration](Lights-and-vibration.md).
 
-Something missing? Open **Diagnostics**, check live input and output readiness, then follow [Troubleshooting](Troubleshooting).
+Something missing? Open **Diagnostics**, check live input and output readiness, then follow [Troubleshooting](Troubleshooting.md).

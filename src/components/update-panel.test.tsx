@@ -13,7 +13,7 @@ vi.mock("@/lib/updates", () => ({
   downloadUpdate: api.download,
   installUpdate: api.install,
   getUpdateState: api.state,
-  releaseRepository: "https://git.checkpointzero.net/coldweather/zeropad",
+  releaseRepository: "https://github.com/Unmaad-dev/zeropad",
   updateChannel: "alpha",
 }));
 import { UpdatePanel } from "./update-panel";
@@ -25,7 +25,7 @@ describe("update consent and recovery", () => {
       version: "0.2.2",
       notes: "Improved controller support.",
       releaseUrl:
-        "https://git.checkpointzero.net/coldweather/zeropad/releases/tag/v0.2.2-alpha.1",
+        "https://github.com/Unmaad-dev/zeropad/releases/tag/v0.2.2-alpha.1",
     });
   });
   it("checks on mount without downloading or installing", async () => {

@@ -11,7 +11,7 @@ import {
   validatePlan,
 } from "./lib/release.mjs";
 import { publishRelease } from "./publish-release.mjs";
-const repository = "https://git.checkpointzero.net/coldweather/zeropad";
+const repository = "https://github.com/Unmaad-dev/zeropad";
 function fixture() {
   const folder = mkdtempSync(path.join(tmpdir(), "zeropad-release-"));
   const installer = "ZeroPad_0.2.1_x64-setup.exe";
@@ -116,42 +116,120 @@ test("artifact tampering and path traversal are rejected before uploading", () =
     f.cleanup();
   }
 });
+const API = "https://api.github.com/repos/Unmaad-dev/zeropad";
+const UPLOADS = "https://uploads.github.com/repos/Unmaad-dev/zeropad";
+const FILES = "https://release-assets.githubusercontent.com/fixture/";
+/**
+ * A small in-memory GitHub: releases, draft assets behind authenticated redirects,
+ * and anonymous public downloads. Every request is recorded.
+ */
+function fakeGithub(f, options = {}) {
+  const state = {
+    calls: [],
+    mutations: 0,
+    releases: options.releases ?? [],
+    assets: options.assets ?? [],
+    published: false,
+  };
+  const json = (d, status = 200) =>
+    new Response(JSON.stringify(d), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  const bytes = (name) =>
+    options.remote?.(name) ?? readFileSync(path.join(f.folder, name));
+  state.request = async (url, init = {}) => {
+    const value = String(url),
+      method = init.method ?? "GET",
+      auth = init.headers?.Authorization;
+    state.calls.push({ url: value, method, auth });
+    if (method !== "GET") state.mutations++;
+    if (value.startsWith(FILES)) {
+      assert.equal(auth, undefined, "tokens never reach the file host");
+      return new Response(bytes(value.slice(FILES.length)));
+    }
+    if (value.startsWith(repository + "/releases/download/")) {
+      assert.equal(auth, undefined);
+      return new Response(null, {
+        status: 302,
+        headers: { location: FILES + value.split("/").pop() },
+      });
+    }
+    if (value.startsWith(UPLOADS + "/releases/7/assets?")) {
+      assert.equal(auth, "Bearer fixture");
+      const name = new URL(value).searchParams.get("name");
+      const asset = {
+        id: state.assets.length + 1,
+        name,
+        url: API + "/releases/assets/" + (state.assets.length + 1),
+      };
+      state.assets.push(asset);
+      return json(asset, 201);
+    }
+    const suffix = value.startsWith(API) ? value.slice(API.length) : null;
+    if (suffix === null) throw new Error("Unexpected request " + value);
+    if (suffix === "") return json({ private: options.private ?? false });
+    if (suffix.startsWith("/commits/"))
+      return json({ sha: options.tagSha ?? f.plan.sourceCommit });
+    if (suffix.startsWith("/releases?")) return json(state.releases);
+    if (suffix === "/releases" && method === "POST") {
+      const body = JSON.parse(init.body);
+      assert.equal(body.draft, true);
+      const release = { id: 7, draft: true, tag_name: body.tag_name };
+      state.releases.push(release);
+      return json(release, 201);
+    }
+    if (suffix.startsWith("/releases/7/assets?")) return json(state.assets);
+    if (suffix.startsWith("/releases/assets/")) {
+      assert.equal(auth, "Bearer fixture");
+      assert.equal(init.headers.Accept, "application/octet-stream");
+      const asset = state.assets.find(
+        (a) => String(a.id) === suffix.split("/").pop(),
+      );
+      return new Response(null, {
+        status: 302,
+        headers: { location: FILES + asset.name },
+      });
+    }
+    if (suffix === "/releases/7" && method === "PATCH") {
+      assert.equal(JSON.parse(init.body).draft, false);
+      state.published = true;
+      return json({ id: 7, draft: false });
+    }
+    if (suffix.startsWith("/releases/tags/")) {
+      assert.equal(auth, undefined, "public release is read anonymously");
+      if (!state.published) return json({ message: "Not Found" }, 404);
+      return json({
+        assets: state.assets.map((a) => ({
+          name: a.name,
+          browser_download_url:
+            repository + "/releases/download/" + f.plan.tag + "/" + a.name,
+        })),
+      });
+    }
+    throw new Error("Unexpected request " + value);
+  };
+  return state;
+}
 test("stage uploads to a draft without publishing or exposing a client token", async () => {
-  const f = fixture(),
-    calls = [];
+  const f = fixture();
   try {
-    const request = async (url, options = {}) => {
-      calls.push({ url, options });
-      const suffix = url.split("/api/v1/repos/coldweather/zeropad")[1];
-      const json = (d) =>
-        new Response(JSON.stringify(d), {
-          headers: { "Content-Type": "application/json" },
-        });
-      if (suffix === "") return json({ private: false });
-      if (suffix.startsWith("/tags/"))
-        return json({ commit: { sha: f.plan.sourceCommit } });
-      if (suffix.startsWith("/releases?")) return json([]);
-      if (suffix.startsWith("/releases/tags/"))
-        return new Response("", { status: 404 });
-      if (suffix === "/releases" && options.method === "POST") {
-        assert.equal(JSON.parse(options.body).draft, true);
-        return json({ id: 7, draft: true });
-      }
-      if (suffix === "/releases/7/assets") return json([]);
-      if (suffix.startsWith("/releases/7/assets?"))
-        return json({ name: new URL(url).searchParams.get("name") });
-      throw new Error("Unexpected request " + url);
-    };
+    const github = fakeGithub(f);
     const result = await publishRelease({
       folder: f.folder,
-      token: "fixture-token",
-      request,
+      token: "fixture",
+      request: github.request,
     });
     assert.equal(result.draft, true);
-    assert.equal(calls.filter((c) => c.options.method === "PATCH").length, 0);
+    assert.equal(result.url, repository + "/releases/tag/" + f.plan.tag);
+    assert.equal(github.calls.filter((c) => c.method === "PATCH").length, 0);
+    assert.deepEqual(
+      github.assets.map((a) => a.name),
+      f.plan.files.map((file) => file.name),
+    );
     assert.ok(
       !readFileSync(path.join(f.folder, "update.json"), "utf8").includes(
-        "fixture-token",
+        "fixture",
       ),
     );
   } finally {
@@ -176,39 +254,52 @@ test("publication requires exact-installer testing confirmation before network a
     f.cleanup();
   }
 });
-
+test("only github.com repositories are accepted", async () => {
+  const f = fixture();
+  try {
+    f.plan.repository = "https://git.checkpointzero.net/coldweather/zeropad";
+    writeFileSync(
+      path.join(f.folder, "release-plan.json"),
+      JSON.stringify(f.plan),
+    );
+    await assert.rejects(
+      publishRelease({
+        folder: f.folder,
+        token: "fixture",
+        request: () => {
+          throw new Error("should not call");
+        },
+      }),
+    );
+  } finally {
+    f.cleanup();
+  }
+});
 test("private repositories, wrong tags, and published releases reject uploads", async () => {
   const f = fixture();
   try {
     for (const scenario of ["private", "tag", "published"]) {
-      let mutations = 0;
-      const request = async (url, options = {}) => {
-        if (["POST", "PATCH", "DELETE"].includes(options.method)) mutations++;
-        const suffix = String(url).split(
-          "/api/v1/repos/coldweather/zeropad",
-        )[1];
-        const json = (d) => new Response(JSON.stringify(d));
-        if (suffix === "") return json({ private: scenario === "private" });
-        if (suffix.startsWith("/tags/"))
-          return json({
-            commit: {
-              sha: scenario === "tag" ? "b".repeat(40) : f.plan.sourceCommit,
-            },
-          });
-        if (suffix.startsWith("/releases?")) return json([]);
-        if (suffix.startsWith("/releases/tags/"))
-          return json({ id: 7, draft: false });
-        throw new Error("Unexpected request");
-      };
+      const github = fakeGithub(f, {
+        private: scenario === "private",
+        tagSha: scenario === "tag" ? "b".repeat(40) : undefined,
+        releases:
+          scenario === "published"
+            ? [{ id: 7, draft: false, tag_name: f.plan.tag }]
+            : [],
+      });
       await assert.rejects(
-        publishRelease({ folder: f.folder, token: "fixture", request }),
+        publishRelease({
+          folder: f.folder,
+          token: "fixture",
+          request: github.request,
+        }),
         scenario === "private"
           ? /public repository/
           : scenario === "tag"
             ? /source commit/
             : /already published/,
       );
-      assert.equal(mutations, 0);
+      assert.equal(github.mutations, 0);
     }
   } finally {
     f.cleanup();
@@ -217,122 +308,81 @@ test("private repositories, wrong tags, and published releases reject uploads", 
 test("explicit publication verifies anonymous release and manifest access", async () => {
   const f = fixture();
   try {
-    let published = false,
-      anonymousRelease = false,
-      anonymousManifest = false;
-    const request = async (url, options = {}) => {
-      const value = String(url);
-      const suffix = value.split("/api/v1/repos/coldweather/zeropad")[1];
-      const json = (d) => new Response(JSON.stringify(d));
-      if (suffix === "") return json({ private: false });
-      if (suffix?.startsWith("/tags/"))
-        return json({ commit: { sha: f.plan.sourceCommit } });
-      if (suffix?.startsWith("/releases?")) return json([]);
-      if (suffix?.startsWith("/releases/tags/")) {
-        if (!published) return new Response("", { status: 404 });
-        assert.equal(options.headers?.Authorization, undefined);
-        anonymousRelease = true;
-        return json({
-          assets: [
-            {
-              name: "update.json",
-              browser_download_url:
-                repository +
-                "/releases/download/" +
-                f.plan.tag +
-                "/update.json",
-            },
-          ],
-        });
-      }
-      if (suffix === "/releases" && options.method === "POST") {
-        assert.equal(JSON.parse(options.body).draft, true);
-        return json({ id: 7, draft: true });
-      }
-      if (suffix === "/releases/7/assets") return json([]);
-      if (suffix?.startsWith("/releases/7/assets?"))
-        return json({ name: new URL(value).searchParams.get("name") });
-      if (suffix === "/releases/7" && options.method === "PATCH") {
-        assert.deepEqual(JSON.parse(options.body), { draft: false });
-        published = true;
-        return json({ id: 7, draft: false });
-      }
-      if (value.endsWith("/update.json")) {
-        assert.equal(options.headers?.Authorization, undefined);
-        anonymousManifest = true;
-        return new Response(readFileSync(path.join(f.folder, "update.json")));
-      }
-      throw new Error("Unexpected request " + value);
-    };
+    const github = fakeGithub(f);
     const result = await publishRelease({
       folder: f.folder,
       token: "fixture",
       publish: true,
       confirmed: true,
-      request,
+      request: github.request,
     });
     assert.equal(result.draft, false);
-    assert.ok(published && anonymousRelease && anonymousManifest);
+    assert.ok(github.published);
+    const after = github.calls.slice(
+      github.calls.findIndex((c) => c.method === "PATCH") + 1,
+    );
+    assert.ok(after.some((c) => c.url.includes("/releases/tags/")));
+    assert.ok(after.some((c) => c.url === FILES + "update.json"));
+    assert.ok(after.every((c) => c.auth === undefined));
   } finally {
     f.cleanup();
   }
 });
-
 test("resuming a draft checks every existing asset and rejects remote tampering", async () => {
   const f = fixture();
   try {
     for (const tampered of [false, true]) {
-      let uploads = 0,
-        downloads = 0;
-      const request = async (url, options = {}) => {
-        const value = String(url);
-        const suffix = value.split("/api/v1/repos/coldweather/zeropad")[1];
-        const json = (d) => new Response(JSON.stringify(d));
-        if (suffix === "") return json({ private: false });
-        if (suffix?.startsWith("/tags/"))
-          return json({ commit: { sha: f.plan.sourceCommit } });
-        if (suffix?.startsWith("/releases?")) return json([]);
-        if (suffix?.startsWith("/releases/tags/"))
-          return json({ id: 7, draft: true });
-        if (suffix === "/releases/7/assets")
-          return json(
-            f.plan.files.map((file) => ({
-              name: file.name,
-              browser_download_url:
-                repository +
-                "/releases/download/" +
-                f.plan.tag +
-                "/" +
-                file.name,
-            })),
-          );
-        if (options.method === "POST") {
-          uploads++;
-          throw new Error("No upload expected");
-        }
-        if (value.startsWith(repository + "/releases/download/")) {
-          downloads++;
-          const name = new URL(value).pathname.split("/").pop();
-          return new Response(
-            tampered && name === f.plan.installer
-              ? Buffer.from("remote tampering")
-              : readFileSync(path.join(f.folder, name)),
-          );
-        }
-        throw new Error("Unexpected request");
-      };
+      const github = fakeGithub(f, {
+        releases: [{ id: 7, draft: true, tag_name: f.plan.tag }],
+        assets: f.plan.files.map((file, i) => ({
+          id: i + 1,
+          name: file.name,
+          url: API + "/releases/assets/" + (i + 1),
+        })),
+        remote: (name) =>
+          tampered && name === f.plan.installer
+            ? Buffer.from("remote tampering")
+            : undefined,
+      });
       const task = publishRelease({
         folder: f.folder,
         token: "fixture",
-        request,
+        request: github.request,
       });
       if (tampered) await assert.rejects(task, /Draft asset differs/);
       else {
         assert.equal((await task).draft, true);
-        assert.equal(downloads, f.plan.files.length);
+        assert.equal(
+          github.calls.filter((c) => c.url.startsWith(FILES)).length,
+          f.plan.files.length,
+        );
       }
-      assert.equal(uploads, 0);
+      assert.equal(github.mutations, 0);
     }
+  } finally {
+    f.cleanup();
+  }
+});
+test("downloads never follow redirects away from GitHub", async () => {
+  const f = fixture();
+  try {
+    const github = fakeGithub(f, {
+      releases: [{ id: 7, draft: true, tag_name: f.plan.tag }],
+      assets: [
+        { id: 1, name: f.plan.installer, url: API + "/releases/assets/1" },
+      ],
+    });
+    const request = async (url, init) =>
+      String(url).startsWith(API + "/releases/assets/")
+        ? new Response(null, {
+            status: 302,
+            headers: { location: "https://evil.test/" + f.plan.installer },
+          })
+        : github.request(url, init);
+    await assert.rejects(
+      publishRelease({ folder: f.folder, token: "fixture", request }),
+      /Untrusted release download host/,
+    );
   } finally {
     f.cleanup();
   }
@@ -387,7 +437,7 @@ test("existing R2 artifacts are verified and never overwritten", async () => {
   }
 });
 
-test("R2 staging links the installer externally and does not send Forgejo credentials to Cloudflare", async () => {
+test("R2 mirroring is verified before GitHub receives any attachment and never gets the token", async () => {
   const f = fixture();
   try {
     f.plan.storage = storage;
@@ -395,60 +445,29 @@ test("R2 staging links the installer externally and does not send Forgejo creden
       path.join(f.folder, "release-plan.json"),
       JSON.stringify(f.plan),
     );
-    let storageVerified = 0,
-      externalAttached = false;
-    const request = async (url, options = {}) => {
-      const value = String(url),
-        suffix = value.split("/api/v1/repos/coldweather/zeropad")[1];
-      const json = (value) => new Response(JSON.stringify(value));
-      if (value.startsWith(storage.publicUrl)) {
-        assert.equal(options.headers?.Authorization, undefined);
-        return new Response(
-          readFileSync(path.join(f.folder, value.split("/").pop())),
-        );
-      }
-      if (suffix === "") return json({ private: false });
-      if (suffix.startsWith("/tags/"))
-        return json({ commit: { sha: f.plan.sourceCommit } });
-      if (suffix.startsWith("/releases?")) return json([]);
-      if (suffix.startsWith("/releases/tags/"))
-        return new Response(null, { status: 404 });
-      if (suffix === "/releases") return json({ id: 7, draft: true });
-      if (suffix === "/releases/7/assets") return json([]);
-      if (suffix.startsWith("/releases/7/assets?")) {
+    let storageVerified = 0;
+    const github = fakeGithub(f);
+    const request = async (url, init = {}) => {
+      if (String(url).startsWith(UPLOADS))
         assert.equal(storageVerified, f.plan.files.length);
-        const name = new URL(value).searchParams.get("name");
-        if (name === f.plan.installer) {
-          assert.ok(options.body instanceof FormData);
-          assert.equal(
-            options.body.get("external_url"),
-            storageUrl(storage, f.plan.tag, name),
-          );
-          externalAttached = true;
-          return json({
-            name,
-            browser_download_url: storageUrl(storage, f.plan.tag, name),
-          });
-        }
-        return json({ name });
-      }
-      throw new Error("Unexpected URL " + value);
+      return github.request(url, init);
     };
     const result = await publishRelease({
       folder: f.folder,
       token: "fixture",
       request,
-      uploadStorage: async ({ file }) => {
+      uploadStorage: async ({ file, request: storageRequest }) => {
         assert.ok(file.sha256);
+        assert.equal(storageRequest, request);
         storageVerified++;
       },
     });
     assert.equal(result.draft, true);
-    assert.ok(externalAttached);
+    // GitHub holds every file, including the installer the updater downloads.
+    assert.ok(github.assets.some((a) => a.name === f.plan.installer));
     const manifest = JSON.parse(
       readFileSync(path.join(f.folder, "update.json")),
     );
-    // Older installed builds still trust the repository URL, which redirects to R2.
     assert.ok(
       manifest.platforms["windows-x86_64"].url.startsWith(
         repository + "/releases/download/",
@@ -467,30 +486,12 @@ test("failed R2 verification cannot attach downloads or publish the draft", asyn
       path.join(f.folder, "release-plan.json"),
       JSON.stringify(f.plan),
     );
-    let mutations = 0;
-    const request = async (url, options = {}) => {
-      const suffix = String(url).split("/api/v1/repos/coldweather/zeropad")[1];
-      if (options.method === "POST") {
-        mutations++;
-        return new Response(JSON.stringify({ id: 7 }));
-      }
-      if (options.method === "PATCH") throw new Error("Must not publish");
-      if (suffix === "")
-        return new Response(JSON.stringify({ private: false }));
-      if (suffix.startsWith("/tags/"))
-        return new Response(
-          JSON.stringify({ commit: { sha: f.plan.sourceCommit } }),
-        );
-      if (suffix.startsWith("/releases?")) return new Response("[]");
-      if (suffix.startsWith("/releases/tags/"))
-        return new Response(null, { status: 404 });
-      throw new Error("Unexpected request");
-    };
+    const github = fakeGithub(f);
     await assert.rejects(
       publishRelease({
         folder: f.folder,
         token: "fixture",
-        request,
+        request: github.request,
         publish: true,
         confirmed: true,
         uploadStorage: async () => {
@@ -499,7 +500,8 @@ test("failed R2 verification cannot attach downloads or publish the draft", asyn
       }),
       /checksum/,
     );
-    assert.equal(mutations, 1); // Only the empty draft may exist.
+    assert.equal(github.mutations, 1); // Only the empty draft may exist.
+    assert.equal(github.assets.length, 0);
   } finally {
     f.cleanup();
   }

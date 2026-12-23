@@ -1,8 +1,9 @@
 # Releasing ZeroPad
 
-Source and release notes live on Forgejo. Versioned Windows downloads live in the
-dedicated Cloudflare R2 bucket **zeropad-releases**, served over HTTPS at
-**downloads.checkpointzero.net/zeropad**.
+Source, releases and every release file live on GitHub at
+[Unmaad-dev/zeropad](https://github.com/Unmaad-dev/zeropad). Versioned Windows
+downloads are also mirrored to the dedicated Cloudflare R2 bucket
+**zeropad-releases**, served over HTTPS at **downloads.checkpointzero.net/zeropad**.
 
 ## One-time setup
 
@@ -20,7 +21,8 @@ The dedicated release workflow is retained as docs/ci/release-workflow.example.y
 For a future dedicated Windows release runner, install Wrangler and configure
 `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`,
 `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and a
-repository-restricted `ZEROPAD_FORGE_TOKEN`. Restrict runner access to maintainers.
+fine-grained `ZEROPAD_GITHUB_TOKEN` limited to this repository with
+**Contents: read and write**. Restrict runner access to maintainers.
 The workflow only stages drafts; publication is a separate command.
 
 The bucket and HTTPS custom domain are provisioned. Keep r2.dev disabled.
@@ -55,16 +57,21 @@ plan under `releases/<tag>`. Existing release folders are not replaced.
 npm run release:stage -- --folder releases/v0.2.4
 ```
 
-Staging creates a Forgejo draft, uploads immutable versioned artifacts to R2,
-and downloads them anonymously to verify SHA-256 checksums. A mismatching existing
-object stops publication; it is never overwritten. Matching objects can resume.
+`use-local-release.ps1` loads `ZEROPAD_GITHUB_TOKEN` from
+`%USERPROFILE%/.zeropad/github-release-token.xml` (a DPAPI-protected SecureString
+created with `Read-Host -AsSecureString | Export-Clixml`). Use a fine-grained token
+for this repository only, with **Contents: read and write**.
 
-The installer is an external Forgejo attachment pointing at Cloudflare.
-Small update metadata and checksum attachments remain on Forgejo as well.
-**update.json keeps the repository installer URL** so older updater-enabled builds
-continue to accept it. Forgejo redirects that request to the R2 file; the installer
-bytes come from Cloudflare. Do not replace this with a direct R2 URL without
-accounting for older clients' URL validation.
+Staging uploads immutable versioned artifacts to R2 and verifies them anonymously,
+then creates a GitHub draft release and uploads every file, including the
+installer. Each draft attachment is downloaded back through GitHub's authenticated
+asset redirect and checked against its SHA-256; the token is never sent to the file
+host. A mismatching existing object or attachment stops publication; it is never
+overwritten. Matching objects and attachments let an interrupted stage resume.
+
+**update.json uses the GitHub release download URL** for the installer, which the
+app's updater requires to stay inside this repository. GitHub redirects that request
+to its file host.
 
 Test the exact installer, native startup, profiles, and Xbox output.
 Run a real older-version update download, verify its signature, then exercise
@@ -86,7 +93,7 @@ The app only considers published releases matching its stable channel (alpha cli
 selects the highest version. It rejects drafts and reused numeric versions.
 
 Update README's download link and version for each release. Website buttons read
-the published Forgejo release API and accept only official download hosts.
+GitHub's public releases API and accept only official download hosts.
 The versioned link is permanent; avoid a mutable installer under a "latest" key.
 If a bad release is discovered, withdraw it and publish a higher corrected version;
 do not silently replace its bytes.
@@ -126,15 +133,19 @@ permission cannot perform that purge through the API. Update public README links
 after publication so visitors see an available release.
 
 The 0.2.3 public release and real installed-version update results are recorded in
-[verification](verification.md). The on-demand Windows verification runner is documented in [CI](CI.md); local
-release commands remain operational. A separate signed-release runner is optional.
+[verification](verification.md). Code checks run on GitHub Actions ([CI](CI.md));
+releases use the local commands above.
 
-Older alpha apps filter out stable releases. A compatibility entry such as
-v0.2.5-alpha.1 points at the unchanged signed stable 0.2.5 installer and copies its
-manifest byte-for-byte. It uses the stable source commit; it is not a rebuilt alpha.
-Run scripts/publish-legacy-upgrade.mjs with the repository-restricted release token
-to bridge to the current stable package version. Existing entries remain immutable.
 Never replace published artifacts or rebuild an existing version.
+
+### Moving from Forgejo (2026-12-23)
+
+Releases up to 0.2.5 were published on the retired Forgejo server at
+git.checkpointzero.net and copied to GitHub with their original, checksum-verified
+files. Installed 0.2.5 and earlier builds look for updates on Forgejo, so they no
+longer find new versions: those players install the next release once from the
+website or GitHub. Builds from this source onward check GitHub. The earlier
+alpha-to-stable bridge script targeted Forgejo and was removed.
 
 ZeroPad 0.2.5 checks at startup and on About. Earlier clients use Check for updates
 or the Windows installer once; downloads and installation require confirmation.

@@ -5,7 +5,10 @@ features listed there are not in the public installer until a release is publish
 
 ## Unreleased
 
-No changes recorded yet.
+- ZeroPad now lives on GitHub at [Unmaad-dev/zeropad](https://github.com/Unmaad-dev/zeropad): source, releases, issues and the user guide. The checkpointzero.net Forgejo server is retired.
+- Update checks read GitHub's releases. Installed 0.2.5 and earlier copies still look on the retired server, so install the next release once from the website or GitHub; after that, updates are found automatically again.
+- Help, changelog, license and issue links in About open GitHub.
+- Code checks run on GitHub Actions' hosted Windows runner instead of an on-demand runner on a personal PC.
 
 ## 0.2.5 — 2026-10-14
 

@@ -138,7 +138,7 @@ need physical recovery testing before a stable release.
 
 ## Updates and release trust
 
-The native updater discovers published releases through Forgejo's anonymous API,
+The native updater discovers published releases through GitHub's anonymous releases API,
 filters the compiled release channel, and uses Tauri's updater for signature and
 signed-version verification. Release manifests and download URLs must use HTTPS
 inside the configured repository. No source-hosting token is embedded in the app.

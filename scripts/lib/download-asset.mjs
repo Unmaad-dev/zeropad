@@ -7,7 +7,7 @@ import { sha256 } from "./release.mjs";
 
 export async function verifyAsset(url, headers, expectedHash, request) {
   // Stream public R2 objects with Node TLS. Windows Schannel can fail during
-  // large Cloudflare transfers; authenticated Forgejo downloads still use curl.
+  // large Cloudflare transfers; other authenticated downloads still use curl.
   if (
     request === fetch &&
     new URL(url).hostname === "downloads.checkpointzero.net"

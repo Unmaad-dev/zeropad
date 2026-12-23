@@ -18,7 +18,7 @@ import { appVersion, releaseChannel } from "@/lib/version";
 import type { Snapshot } from "@/lib/types";
 import type { Run } from "@/pages/controller-page";
 
-const repository = "https://git.checkpointzero.net/coldweather/zeropad";
+const repository = "https://github.com/Unmaad-dev/zeropad";
 const compatibility = [
   {
     name: "DualSense",
@@ -139,7 +139,7 @@ export function AboutPage({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => visit(repository + "/wiki")}
+            onClick={() => visit(repository + "/blob/main/docs/wiki/Home.md")}
           >
             <BookOpen />
             User guide
@@ -147,9 +147,7 @@ export function AboutPage({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() =>
-              visit(repository + "/src/branch/codex/foundation/CHANGELOG.md")
-            }
+            onClick={() => visit(repository + "/blob/main/CHANGELOG.md")}
           >
             <History />
             Changelog
@@ -157,9 +155,7 @@ export function AboutPage({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() =>
-              visit(repository + "/src/branch/codex/foundation/LICENSE")
-            }
+            onClick={() => visit(repository + "/blob/main/LICENSE")}
           >
             <ShieldCheck />
             License & credits
@@ -190,7 +186,9 @@ export function AboutPage({
             </button>
             <button
               type="button"
-              onClick={() => visit(repository + "/wiki/Getting-started")}
+              onClick={() =>
+                visit(repository + "/blob/main/docs/wiki/Getting-started.md")
+              }
               className="flex items-center gap-4 rounded-xl border border-border/70 bg-background/30 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
             >
               <BookOpen className="size-5 shrink-0 text-muted-foreground" />
@@ -299,9 +297,7 @@ export function AboutPage({
         <button
           type="button"
           className="underline underline-offset-4 hover:text-foreground"
-          onClick={() =>
-            visit(repository + "/src/branch/codex/foundation/THIRD_PARTY.md")
-          }
+          onClick={() => visit(repository + "/blob/main/THIRD_PARTY.md")}
         >
           Third-party notices ↗
         </button>

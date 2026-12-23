@@ -20,8 +20,30 @@ struct Release {
     draft: bool,
     prerelease: bool,
     html_url: String,
+    // GitHub sends null for a release without notes.
+    #[serde(default, deserialize_with = "text_or_null")]
     body: String,
     assets: Vec<Asset>,
+}
+fn text_or_null<'de, D: serde::Deserializer<'de>>(value: D) -> Result<String, D::Error> {
+    Ok(Option::<String>::deserialize(value)?.unwrap_or_default())
+}
+/// GitHub's public releases API for a https://github.com/owner/name repository.
+fn releases_api(repository: &reqwest::Url) -> Result<String, String> {
+    let parts: Vec<_> = repository
+        .path_segments()
+        .map(|s| s.filter(|p| !p.is_empty()).collect())
+        .unwrap_or_default();
+    if repository.scheme() != "https"
+        || repository.host_str() != Some("github.com")
+        || parts.len() != 2
+    {
+        return Err("Updates are published on a GitHub repository.".into());
+    }
+    Ok(format!(
+        "https://api.github.com/repos/{}/{}/releases?per_page=50",
+        parts[0], parts[1]
+    ))
 }
 #[derive(Clone, Serialize, ts_rs::TS)]
 #[ts(export)]
@@ -122,16 +144,14 @@ pub async fn check_update(
     let config: ReleaseConfig = serde_json::from_str(include_str!("../../release.config.json"))
         .map_err(|e| e.to_string())?;
     let repository = reqwest::Url::parse(&config.repository).map_err(|e| e.to_string())?;
-    let api = format!(
-        "{}/api/v1/repos{}/releases?draft=false&limit=50",
-        repository.origin().ascii_serialization(),
-        repository.path()
-    );
+    let api = releases_api(&repository)?;
     let client = release_client(&app.package_info().version.to_string())?;
     let mut releases = Vec::new();
     for page in 1..=20 {
         let response = client
             .get(format!("{api}&page={page}"))
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
             .send()
             .await
             .map_err(|e| format!("Could not reach the release server: {e}"))?
@@ -318,8 +338,34 @@ mod tests {
         assert!(release_version(&release("v0.3.0-alpha.1", true, false), "stable").is_none());
     }
     #[test]
+    fn releases_are_read_from_the_configured_github_repository() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../../release.config.json")).unwrap();
+        let repository = reqwest::Url::parse(config["repository"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            releases_api(&repository).unwrap(),
+            "https://api.github.com/repos/Unmaad-dev/zeropad/releases?per_page=50"
+        );
+        for other in [
+            "https://git.checkpointzero.net/coldweather/zeropad",
+            "http://github.com/Unmaad-dev/zeropad",
+            "https://github.com/Unmaad-dev",
+            "https://github.com/Unmaad-dev/zeropad/extra",
+        ] {
+            assert!(
+                releases_api(&reqwest::Url::parse(other).unwrap()).is_err(),
+                "{other}"
+            );
+        }
+        let release: Release = serde_json::from_str(
+            r#"{"tag_name":"v0.3.0","draft":false,"prerelease":false,"html_url":"https://github.com/Unmaad-dev/zeropad/releases/tag/v0.3.0","body":null,"assets":[]}"#,
+        )
+        .unwrap();
+        assert!(release.body.is_empty());
+    }
+    #[test]
     fn links_must_stay_on_https_and_inside_this_repository() {
-        let base = "https://git.checkpointzero.net/coldweather/zeropad";
+        let base = "https://github.com/Unmaad-dev/zeropad";
         assert!(
             trusted_url(
                 base,
@@ -328,11 +374,12 @@ mod tests {
             .is_ok()
         );
         for link in [
-            "http://git.checkpointzero.net/coldweather/zeropad/file",
-            "https://evil.test/coldweather/zeropad/file",
-            "https://git.checkpointzero.net/coldweather/zeropad-evil/file",
-            "https://user:password@git.checkpointzero.net/coldweather/zeropad/file",
-            "https://git.checkpointzero.net/coldweather/zeropad/../another/file",
+            "http://github.com/Unmaad-dev/zeropad/file",
+            "https://evil.test/Unmaad-dev/zeropad/file",
+            "https://github.com/Unmaad-dev/zeropad-evil/file",
+            "https://user:password@github.com/Unmaad-dev/zeropad/file",
+            "https://github.com/Unmaad-dev/zeropad/../another/file",
+            "https://git.checkpointzero.net/coldweather/zeropad/file",
         ] {
             assert!(trusted_url(base, link).is_err(), "{link}");
         }

@@ -1,6 +1,6 @@
 # Get help and contribute
 
-[**Report a problem**](https://git.checkpointzero.net/coldweather/zeropad/issues/new) · [Existing issues](https://git.checkpointzero.net/coldweather/zeropad/issues)
+[**Report a problem**](https://github.com/Unmaad-dev/zeropad/issues/new) · [Existing issues](https://github.com/Unmaad-dev/zeropad/issues)
 
 Reading issues, the wiki, source, and downloads needs no account. To file or comment on an issue, choose **Continue with GitHub** on the sign-in page. Your GitHub password stays with GitHub.
 
@@ -20,10 +20,10 @@ Do not post passwords, tokens, serial numbers, or unrelated personal details. Se
 
 Test live buttons, both triggers together, sticks at their limits, USB and wireless reconnects, virtual output, and a short rumble test. Record what you actually tried. “Protocol tests passed” is different from “this controller works in this game”.
 
-For Xbox support, use ZeroPad 0.2.4: [developer setup](https://git.checkpointzero.net/coldweather/zeropad/src/branch/codex/foundation/docs/DEVELOPMENT.md). Physical Xbox validation is still pending.
+For Xbox support, use ZeroPad 0.2.4: [developer setup](https://github.com/Unmaad-dev/zeropad/blob/main/docs/DEVELOPMENT.md). Physical Xbox validation is still pending.
 
 ## Contribute code or translations
 
-ZeroPad is MIT licensed. Start with [Contributing](https://git.checkpointzero.net/coldweather/zeropad/src/branch/codex/foundation/CONTRIBUTING.md), [architecture](https://git.checkpointzero.net/coldweather/zeropad/src/branch/codex/foundation/docs/architecture.md), and the [roadmap](https://git.checkpointzero.net/coldweather/zeropad/src/branch/codex/foundation/docs/roadmap.md).
+ZeroPad is MIT licensed. Start with [Contributing](https://github.com/Unmaad-dev/zeropad/blob/main/CONTRIBUTING.md), [architecture](https://github.com/Unmaad-dev/zeropad/blob/main/docs/architecture.md), and the [roadmap](https://github.com/Unmaad-dev/zeropad/blob/main/docs/roadmap.md).
 
-[Checkpoint Zero](https://www.checkpointzero.net/) · [Back to help](Home)
+[Checkpoint Zero](https://www.checkpointzero.net/) · [Back to help](Home.md)

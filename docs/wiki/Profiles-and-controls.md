@@ -13,9 +13,9 @@ Increase a deadzone just enough to stop stick drift. Large deadzones reduce fine
 
 Profiles are stored locally and survive app updates. The active profile is selected for the current session; automatic per-game switching and per-controller assignment are planned.
 
-Lightbar and rumble settings belong to the current controller connection; they are separate from mapping profiles and reset after reconnect or restart. [Feedback settings](Lights-and-vibration).
+Lightbar and rumble settings belong to the current controller connection; they are separate from mapping profiles and reset after reconnect or restart. [Feedback settings](Lights-and-vibration.md).
 
-[Back to help](Home) · [Fix a game that ignores mappings](Troubleshooting)
+[Back to help](Home.md) · [Fix a game that ignores mappings](Troubleshooting.md)
 
 ## Back up or share a profile (0.2.4)
 

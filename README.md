@@ -8,8 +8,8 @@ Free, open-source controller tools for Windows, by <a href="https://www.checkpoi
 
 <p align="center">
   <a href="https://downloads.checkpointzero.net/zeropad/v0.2.5/ZeroPad_0.2.5_x64-setup.exe"><img src="docs/images/download-windows.svg" width="310" height="64" alt="Download ZeroPad 0.2.5 for Windows x64" /></a><br /><br />
-  <a href="https://git.checkpointzero.net/coldweather/zeropad/releases">All releases</a> ·
-  <a href="https://git.checkpointzero.net/coldweather/zeropad/wiki">User guide</a>
+  <a href="https://github.com/Unmaad-dev/zeropad/releases">All releases</a> ·
+  <a href="https://github.com/Unmaad-dev/zeropad/blob/main/docs/wiki/Home.md">User guide</a>
 </p>
 
 **0.2.5 · Windows 10/11 x64 · Free forever · MIT license**
@@ -36,7 +36,7 @@ If a game was already open, restart it after enabling Xbox mode.
 Windows may show an unknown-publisher warning because the app
 is not yet Authenticode signed. In-app updates are signed and verified.
 ViGEmBus is a retired third-party driver. Clean-PC setup and broader hardware testing
-are still in progress. [Release notes and checksums](https://git.checkpointzero.net/coldweather/zeropad/releases/tag/v0.2.5).
+are still in progress. [Release notes and checksums](https://github.com/Unmaad-dev/zeropad/releases/tag/v0.2.5).
 
 ## Controllers & features
 
@@ -72,12 +72,12 @@ is interrupted, retry or use the Windows installer above.
 You confirm installation separately; controller output stops safely, and saved profiles are kept.
 
 Downloads are hosted on Cloudflare. Source and release notes live on
-[CheckpointSource](https://git.checkpointzero.net/coldweather/zeropad).
+[GitHub](https://github.com/Unmaad-dev/zeropad).
 
 ## Help & contribute
 
-[User wiki](https://git.checkpointzero.net/coldweather/zeropad/wiki) ·
-[Report a problem](https://git.checkpointzero.net/coldweather/zeropad/issues) ·
+[User wiki](https://github.com/Unmaad-dev/zeropad/blob/main/docs/wiki/Home.md) ·
+[Report a problem](https://github.com/Unmaad-dev/zeropad/issues) ·
 [Testing guide](docs/TESTING.md) ·
 [Contributing](CONTRIBUTING.md) ·
 [Developer setup](docs/DEVELOPMENT.md) ·

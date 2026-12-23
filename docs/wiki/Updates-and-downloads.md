@@ -1,6 +1,6 @@
 # Updates and downloads
 
-[**Download the current Windows x64 installer ↓**](https://downloads.checkpointzero.net/zeropad/v0.2.4/ZeroPad_0.2.4_x64-setup.exe) · [All releases](https://git.checkpointzero.net/coldweather/zeropad/releases)
+[**Download the current Windows x64 installer ↓**](https://downloads.checkpointzero.net/zeropad/v0.2.4/ZeroPad_0.2.4_x64-setup.exe) · [All releases](https://github.com/Unmaad-dev/zeropad/releases)
 
 The latest installer is **0.2.4**, including PlayStation and Xbox-compatible input and profile sharing.
 
@@ -17,7 +17,7 @@ Downloads and installation are separate actions. ZeroPad verifies the update sig
 
 Get the Windows **setup.exe** from the releases page and run it over your existing installation. Source ZIPs, signatures, update manifests, and build metadata are for developers and verification; you do not need them to install ZeroPad.
 
-Downloads are served through Cloudflare. Release notes and source remain on CheckpointSource. Reading and downloading need no account.
+Downloads are served through Cloudflare. Release notes and source are on GitHub. Reading and downloading need no account.
 
 ## Installation and testing limits
 
@@ -25,7 +25,7 @@ The installer is not yet Windows Authenticode signed. SmartScreen may show an un
 
 ViGEmBus is retired. A maintained output backend and broader hardware and clean-PC testing remain on the roadmap.
 
-If an update fails, keep the existing app and retry. Never bypass a signature-verification failure. [Report an update problem](Get-help).
+If an update fails, keep the existing app and retry. Never bypass a signature-verification failure. [Report an update problem](Get-help.md).
 
 ## Moving from alpha to 0.2.4
 

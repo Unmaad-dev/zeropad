@@ -17,7 +17,7 @@ npm run tauri dev
 The browser-only preview (`npm run dev`) uses opt-in sample data and cannot
 control hardware. Real Xbox output needs the ViGEmBus driver.
 
-[On-demand Windows Actions](CI.md) runs the same checks on a repository-scoped runner.
+[GitHub Actions](CI.md) runs the same checks on every push and pull request.
 
 ## Required checks
 
@@ -50,9 +50,8 @@ send light or rumble commands to physical devices. A physical Xbox controller is
 still required to verify axes, simultaneous triggers, reconnects, background input,
 profile output, game rumble, and receiver/Bluetooth compatibility.
 
-Wiki sources live in docs/wiki. Load the repository-restricted token with
-scripts/use-local-release.ps1, then run scripts/publish-wiki.ps1 -Apply. Publishing
-only updates those pages; unrelated wiki pages are preserved.
+The user guide lives in docs/wiki and is read on GitHub from that folder; the app's
+Help links open those pages. Edit them like any other source file.
 
 ## Packages and screenshots
 
