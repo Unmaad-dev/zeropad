@@ -141,8 +141,8 @@ Never replace published artifacts or rebuild an existing version.
 ### Moving from Forgejo (2026-12-23)
 
 Releases up to 0.2.5 were published on the retired Forgejo server at
-git.checkpointzero.net and copied to GitHub with their original, checksum-verified
-files. Installed 0.2.5 and earlier builds look for updates on Forgejo, so they no
+git.checkpointzero.net. Only the current 0.2.5 release was recreated on GitHub, with
+its original, checksum-verified files; earlier versions remain as git tags. Installed 0.2.5 and earlier builds look for updates on Forgejo, so they no
 longer find new versions: those players install the next release once from the
 website or GitHub. Builds from this source onward check GitHub. The earlier
 alpha-to-stable bridge script targeted Forgejo and was removed.
